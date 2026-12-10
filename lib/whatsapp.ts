@@ -9,8 +9,37 @@
  * ==============================================================================
  */
 
+import crypto from 'crypto';
 import { Appointment } from '@/types/appointment';
 import { normalizeTime } from '@/lib/calendar/availability';
+
+/**
+ * Verifica la firma HMAC SHA-256 enviada por Meta en `X-Hub-Signature-256`.
+ */
+export function verifyMetaSignature(
+  rawBody: string,
+  signatureHeader: string | null,
+  appSecret: string
+): boolean {
+  if (!signatureHeader || !signatureHeader.startsWith('sha256=')) {
+    return false;
+  }
+
+  const expectedHex = crypto
+    .createHmac('sha256', appSecret)
+    .update(rawBody, 'utf8')
+    .digest('hex');
+
+  const receivedHex = signatureHeader.slice('sha256='.length);
+  const expectedBuf = Buffer.from(expectedHex, 'hex');
+  const receivedBuf = Buffer.from(receivedHex, 'hex');
+
+  if (expectedBuf.length !== receivedBuf.length) {
+    return false;
+  }
+
+  return crypto.timingSafeEqual(expectedBuf, receivedBuf);
+}
 
 /**
  * Normaliza un número de teléfono eliminando espacios/símbolos y añadiendo

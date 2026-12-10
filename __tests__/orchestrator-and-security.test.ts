@@ -17,7 +17,7 @@ import { NextRequest } from 'next/server';
 import { getAvailableDates, getAvailableSlots } from '@/lib/calendar/availability';
 import { createConsultancyBooking } from '@/lib/calendar/bookings';
 import { isBookingIntent } from '@/lib/agent/orchestrator';
-import { verifyMetaSignature } from '@/app/api/webhooks/whatsapp/route';
+import { verifyMetaSignature } from '@/lib/whatsapp';
 import { isAdminAuthorized } from '@/lib/auth/admin';
 import { getLocalStore } from '@/lib/db/localMemory';
 
