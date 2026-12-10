@@ -172,7 +172,7 @@ export default function Demos() {
             title="E-Commerce Pedagógico (KineKids)"
             description="Tienda de psicomotricidad y juego libre con Asesora Pedagógica IA. Recomienda módulos por etapa y guía la compra."
             image="/assets/images/demos/kinekids.jpg"
-            link="https://kinekids-xi.vercel.app/"
+            link="https://kinekids.store/"
           />
         </div>
       </div>
