@@ -19,7 +19,7 @@
  * ==============================================================================
  */
 
-import { useEffect, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   Users,
@@ -32,6 +32,8 @@ import {
   UserCheck,
   ArrowLeft,
   Calendar,
+  Lock,
+  LogOut,
 } from 'lucide-react';
 import CalendarView from '@/components/admin/CalendarView';
 
@@ -45,18 +47,39 @@ interface LeadItem {
 }
 
 export default function AdminDashboardPage() {
+  const [authState, setAuthState] = useState<'checking' | 'unauthenticated' | 'authenticated'>('checking');
+  const [loginToken, setLoginToken] = useState('');
+  const [loginError, setLoginError] = useState('');
+  const [loggingIn, setLoggingIn] = useState(false);
+
   // Prospectos cargados desde /api/leads (MongoDB Atlas o respaldo local)
   const [leads, setLeads] = useState<LeadItem[]>([]);
   const [activeTab, setActiveTab] = useState<'dashboard' | 'calendar' | 'leads' | 'trainer' | 'settings'>('dashboard');
 
+  // 1. Verificar sesión al montar el panel
   useEffect(() => {
     let active = true;
-    const token =
-      typeof window !== 'undefined' ? window.localStorage.getItem('agencialquimia_admin_token') || '' : '';
+    fetch('/api/admin/auth')
+      .then((res) => res.json())
+      .then((data: { authenticated?: boolean }) => {
+        if (!active) return;
+        setAuthState(data.authenticated ? 'authenticated' : 'unauthenticated');
+      })
+      .catch(() => {
+        if (active) setAuthState('unauthenticated');
+      });
 
-    fetch('/api/leads', {
-      headers: token ? { 'x-admin-token': token } : {},
-    })
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // 2. Cargar prospectos reales solo cuando está autenticado
+  useEffect(() => {
+    if (authState !== 'authenticated') return;
+    let active = true;
+
+    fetch('/api/leads')
       .then((res) => (res.ok ? res.json() : { leads: [] }))
       .then((data: { leads?: Array<{ id: string; name: string; sector: string; whatsapp: string; status: string; created_at: string }> }) => {
         if (!active || !Array.isArray(data.leads)) return;
@@ -78,7 +101,118 @@ export default function AdminDashboardPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [authState]);
+
+  const handleLogin = async (e: FormEvent) => {
+    e.preventDefault();
+    setLoginError('');
+    setLoggingIn(true);
+    try {
+      const res = await fetch('/api/admin/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: loginToken }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { authenticated?: boolean; error?: string };
+      if (!res.ok || !data.authenticated) {
+        setLoginError(data.error || 'No se pudo iniciar sesión.');
+        return;
+      }
+      setLoginToken('');
+      setAuthState('authenticated');
+    } catch {
+      setLoginError('Error de conexión al validar la clave.');
+    } finally {
+      setLoggingIn(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await fetch('/api/admin/auth', { method: 'DELETE' });
+    setLeads([]);
+    setAuthState('unauthenticated');
+  };
+
+  if (authState === 'checking') {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-300 flex items-center justify-center font-sans">
+        <div className="flex items-center gap-3 text-sm">
+          <Shield className="w-5 h-5 text-emerald-400 animate-pulse" />
+          <span>Verificando acceso administrativo...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (authState === 'unauthenticated') {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6 font-sans">
+        <div className="w-full max-w-md p-8 rounded-3xl bg-slate-900 border border-emerald-500/30 shadow-2xl space-y-6">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5 text-xl font-bold text-white">
+              <Shield className="w-7 h-7 text-emerald-500" />
+              <span>
+                Agenci<span className="text-emerald-500">Alquimia</span>
+              </span>
+            </div>
+            <span className="px-2.5 py-1 rounded-full bg-emerald-950 border border-emerald-500/30 text-[11px] font-semibold text-emerald-300 flex items-center gap-1">
+              <Lock className="w-3 h-3" />
+              Acceso Restringido
+            </span>
+          </div>
+
+          <div>
+            <h1 className="text-2xl font-bold text-white">Panel Administrativo</h1>
+            <p className="text-sm text-slate-400 mt-1">
+              Introduce tu clave de administrador.
+            </p>
+          </div>
+
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div className="space-y-2">
+              <label htmlFor="admin-token-input" className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                Clave de Acceso
+              </label>
+              <input
+                id="admin-token-input"
+                type="password"
+                required
+                autoFocus
+                value={loginToken}
+                onChange={(e) => setLoginToken(e.target.value)}
+                placeholder="••••••••••••••••••••••••"
+                className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none text-white text-sm"
+              />
+            </div>
+
+            {loginError && (
+              <p className="text-xs text-red-400 bg-red-950/50 border border-red-500/30 rounded-lg px-3 py-2">
+                {loginError}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={loggingIn}
+              className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-bold text-sm transition-colors cursor-pointer"
+            >
+              {loggingIn ? 'Verificando...' : 'Entrar al Panel'}
+            </button>
+          </form>
+
+          <div className="pt-4 border-t border-slate-800 text-center">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-emerald-300 transition-colors no-underline"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Volver a la Web Oficial</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex font-sans">
@@ -158,10 +292,20 @@ export default function AdminDashboardPage() {
           </nav>
         </div>
 
-        {/* Footer del Sidebar con perfil de usuario */}
-        <div className="pt-6 border-t border-slate-800 text-xs text-slate-400">
-          <p className="font-semibold text-slate-200">Admin Alquimia</p>
-          <p className="text-[11px] text-slate-500">Santiago de Compostela</p>
+        {/* Footer del Sidebar con perfil de usuario y cierre de sesión */}
+        <div className="pt-6 border-t border-slate-800 space-y-3 text-xs text-slate-400">
+          <div>
+            <p className="font-semibold text-slate-200">Admin Alquimia</p>
+            <p className="text-[11px] text-slate-500">Santiago de Compostela</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void handleLogout()}
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-red-950/60 hover:text-red-300 border border-slate-700 hover:border-red-500/40 text-slate-300 font-medium transition-colors cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Cerrar sesión</span>
+          </button>
         </div>
       </aside>
 

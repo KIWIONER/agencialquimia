@@ -19,8 +19,11 @@
  */
 
 import { useState, useEffect, useRef, FormEvent } from 'react';
-import { Bot, X, Send, MessageCircle, AlertTriangle, RefreshCw } from 'lucide-react';
+import { Bot, X, Send, MessageCircle, AlertTriangle, RefreshCw, Lock } from 'lucide-react';
 import { ChatMessage, ChatResponseData } from '@/types/chat';
+
+/** Interruptor maestro para habilitar/bloquear el widget del agente IA */
+const CHAT_AGENT_ENABLED = false;
 
 function createMsgId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -69,8 +72,9 @@ export default function ChatWidget() {
     }
   }, [messages, isOpen]);
 
-  // Escuchar eventos globales para abrir el chat desde botones externos (ej. Navbar)
+  // Escuchar eventos globales para abrir el chat desde botones externos (desactivado si CHAT_AGENT_ENABLED=false)
   useEffect(() => {
+    if (!CHAT_AGENT_ENABLED) return;
     const handleCustomOpen = () => {
       setIsOpen(true);
     };
@@ -165,16 +169,44 @@ export default function ChatWidget() {
 
   return (
     <>
-      {/* Botón Flotante Disparador del Chat (Bottom Right) */}
+      {/* Botón Flotante Disparador del Chat (bloqueado temporalmente hasta activar el agente) */}
       <button
         ref={triggerBtnRef}
         type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
-        className="fixed bottom-6 right-6 z-50 p-4 rounded-full bg-emerald-950 hover:bg-emerald-900 text-emerald-400 border-2 border-emerald-500 shadow-2xl transition-all duration-300 hover:scale-105 focus:outline-none flex items-center justify-center cursor-pointer"
-        aria-label={isOpen ? 'Cerrar chat de asistente IA' : 'Abrir chat de asistente IA 24/7'}
-        aria-expanded={isOpen}
+        disabled={!CHAT_AGENT_ENABLED}
+        aria-disabled={!CHAT_AGENT_ENABLED}
+        onClick={() => {
+          if (CHAT_AGENT_ENABLED) setIsOpen((prev) => !prev);
+        }}
+        title={
+          CHAT_AGENT_ENABLED
+            ? 'Abrir chat de asistente IA 24/7'
+            : 'Agente IA en mantenimiento (Próximamente)'
+        }
+        className={`fixed bottom-6 right-6 z-50 p-4 rounded-full border-2 shadow-2xl flex items-center justify-center transition-all duration-300 focus:outline-none ${
+          CHAT_AGENT_ENABLED
+            ? 'bg-emerald-950 hover:bg-emerald-900 text-emerald-400 border-emerald-500 hover:scale-105 cursor-pointer'
+            : 'bg-slate-900/90 text-slate-400 border-slate-700 opacity-75 cursor-not-allowed'
+        }`}
+        aria-label={
+          !CHAT_AGENT_ENABLED
+            ? 'Asistente IA temporalmente bloqueado'
+            : isOpen
+            ? 'Cerrar chat de asistente IA'
+            : 'Abrir chat de asistente IA 24/7'
+        }
+        aria-expanded={CHAT_AGENT_ENABLED ? isOpen : false}
       >
-        {isOpen ? <X className="w-6 h-6" /> : <Bot className="w-6 h-6 animate-pulse" />}
+        {!CHAT_AGENT_ENABLED ? (
+          <div className="relative">
+            <Bot className="w-6 h-6 opacity-60" />
+            <Lock className="w-3.5 h-3.5 text-amber-400 absolute -bottom-1 -right-1.5 bg-slate-950 rounded-full p-0.5" />
+          </div>
+        ) : isOpen ? (
+          <X className="w-6 h-6" />
+        ) : (
+          <Bot className="w-6 h-6 animate-pulse" />
+        )}
       </button>
 
       {/* Ventana Modal del Chat Conversacional */}
