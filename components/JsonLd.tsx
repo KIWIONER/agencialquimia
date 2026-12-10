@@ -18,7 +18,7 @@ export default function JsonLd() {
     '@context': 'https://schema.org',
     '@type': 'LocalBusiness',
     name: 'AgenciAlquimia',
-    image: 'https://agencialquimia.com/assets/images/logo-opt.png',
+    image: 'https://agencialquimia.com/assets/images/og-image.jpg',
     '@id': 'https://agencialquimia.com',
     url: 'https://agencialquimia.com',
     telephone: '+34604051111',

@@ -17,6 +17,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { Bot, Menu, X, Shield } from 'lucide-react';
 
 interface NavbarProps {
@@ -40,8 +41,16 @@ export default function Navbar({ onOpenChat }: NavbarProps) {
         {/* Logo corporativo de AgenciAlquimia en modo oscuro */}
         <Link
           href="/"
-          className="text-2xl font-bold tracking-tight text-white flex items-center gap-2 no-underline"
+          className="text-2xl font-bold tracking-tight text-white flex items-center gap-2.5 no-underline"
         >
+          <Image
+            src="/assets/images/logo-opt.png"
+            alt="Logo AgenciAlquimia"
+            width={34}
+            height={34}
+            className="rounded-lg border border-emerald-500/30 shadow-sm shadow-emerald-500/20"
+            priority
+          />
           <span>
             Agenci<span className="text-emerald-400">Alquimia</span>
           </span>

@@ -25,7 +25,7 @@ export function constructMetadata({
   title = 'Agencia de Automatización con IA en Santiago de Compostela | AgenciAlquimia',
   description = 'AgenciAlquimia automatiza la atención al cliente, reservas y gestión de documentos para pymes en Santiago de Compostela y Galicia. Demos funcionales y resultados desde el primer mes.',
   path = '/',
-  image = '/assets/images/logo-opt.png',
+  image = '/assets/images/og-image.jpg',
 }: {
   title?: string;
   description?: string;
@@ -87,8 +87,12 @@ export function constructMetadata({
       creator: '@agencialquimia',
     },
     icons: {
-      icon: '/favicon.ico',
-      shortcut: '/favicon.svg',
+      icon: [
+        { url: '/assets/images/favicon.png', sizes: '64x64', type: 'image/png' },
+        { url: '/favicon.svg', type: 'image/svg+xml' },
+      ],
+      shortcut: '/favicon.ico',
+      apple: '/apple-touch-icon.png',
     },
   };
 }
