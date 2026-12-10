@@ -61,7 +61,7 @@ graph TD
 
 En el archivo [`dashboard/index.html#L10`](file:///c:/Proyectos/agencialquimia/dashboard/index.html#L10):
 ```html
-<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDjOCvgLEDj9tTae8B7z7IjzNMEusfuVoU&libraries=places"></script>
+<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSy...[REDACTED]&libraries=places"></script>
 ```
 * **Riesgo:** Cualquier usuario que inspeccione la carpeta `/dashboard/` puede copiar esta API Key para realizar peticiones ilimitadas cobradas a la cuenta de Google Cloud de la agencia.
 

@@ -11,6 +11,12 @@
  * ==============================================================================
  */
 
+/** Botón de respuesta rápida (ej. selector de día u hora disponible) */
+export interface QuickReply {
+  label: string;
+  value: string;
+}
+
 /**
  * Representa la entidad individual de un mensaje dentro del historial de la conversación.
  */
@@ -25,6 +31,8 @@ export interface ChatMessage {
   timestamp: string;
   /** Indica si el mensaje representa un estado de error de conexión */
   error?: boolean;
+  /** Opciones clicables sugeridas por el flujo determinista */
+  quickReplies?: QuickReply[];
 }
 
 /**
@@ -49,6 +57,8 @@ export interface ChatResponseData {
   sessionId?: string;
   /** Mensaje descriptivo de error en caso de fallo HTTP o timeout del webhook */
   error?: string;
-  /** Enlace directo de respaldo (WhatsApp/Calendly) si el webhook de IA no está disponible */
+  /** Enlace directo de respaldo (WhatsApp/Calendly) si el servicio no está disponible */
   fallbackUrl?: string;
+  /** Opciones rápidas de fecha/hora o acciones sugeridas */
+  quickReplies?: QuickReply[];
 }

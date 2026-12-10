@@ -57,12 +57,31 @@ export default function Contact() {
     setStatus('submitting');
 
     try {
-      await new Promise((resolve) => setTimeout(resolve, 1200));
+      const res = await fetch('/api/leads', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: formData.name,
+          whatsapp: formData.whatsapp,
+          email: formData.email,
+          sector: formData.sector,
+        }),
+      });
+
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(data.error || 'Error al registrar el diagnóstico.');
+      }
+
       setStatus('success');
       setFormData({ name: '', whatsapp: '', email: '', sector: '', privacy: false });
-    } catch {
+    } catch (err: unknown) {
       setStatus('error');
-      setErrorMessage('Hubo un error al enviar el formulario. Inténtalo de nuevo o contáctanos por WhatsApp.');
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : 'Hubo un error al enviar el formulario. Inténtalo de nuevo o contáctanos por WhatsApp.'
+      );
     }
   };
 

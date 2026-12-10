@@ -19,8 +19,21 @@
  * ==============================================================================
  */
 
-import { useState } from 'react';
-import { Users, Bot, TrendingUp, Shield, Settings, LayoutDashboard, Database, UserCheck } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import {
+  Users,
+  Bot,
+  TrendingUp,
+  Shield,
+  Settings,
+  LayoutDashboard,
+  Database,
+  UserCheck,
+  ArrowLeft,
+  Calendar,
+} from 'lucide-react';
+import CalendarView from '@/components/admin/CalendarView';
 
 interface LeadItem {
   id: string;
@@ -32,15 +45,40 @@ interface LeadItem {
 }
 
 export default function AdminDashboardPage() {
-  // Estado local para los prospectos/leads recibidos
-  const [leads] = useState<LeadItem[]>([
-    { id: '1', nombre: 'Carlos Ruiz', sector: 'Retail', contacto: 'carlos@tienda.es', estado: 'Pendiente', fecha: 'Hoy, 10:30' },
-    { id: '2', nombre: 'Lucía Fer', sector: 'Wellness', contacto: '+34 600 123 456', estado: 'Enviado a IA', fecha: 'Ayer, 18:20' },
-    { id: '3', nombre: 'Juan Gómez', sector: 'Inmobiliaria', contacto: 'juan@prop.com', estado: 'Finalizado', fecha: '22 Abr' },
-    { id: '4', nombre: 'Elena Blanco', sector: 'Salud', contacto: '+34 604 555 888', estado: 'Enviado a IA', fecha: 'Hace 2 horas' },
-  ]);
+  // Prospectos cargados desde /api/leads (MongoDB Atlas o respaldo local)
+  const [leads, setLeads] = useState<LeadItem[]>([]);
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'calendar' | 'leads' | 'trainer' | 'settings'>('dashboard');
 
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'leads' | 'trainer' | 'settings'>('dashboard');
+  useEffect(() => {
+    let active = true;
+    const token =
+      typeof window !== 'undefined' ? window.localStorage.getItem('agencialquimia_admin_token') || '' : '';
+
+    fetch('/api/leads', {
+      headers: token ? { 'x-admin-token': token } : {},
+    })
+      .then((res) => (res.ok ? res.json() : { leads: [] }))
+      .then((data: { leads?: Array<{ id: string; name: string; sector: string; whatsapp: string; status: string; created_at: string }> }) => {
+        if (!active || !Array.isArray(data.leads)) return;
+        setLeads(
+          data.leads.map((l) => ({
+            id: l.id,
+            nombre: l.name,
+            sector: l.sector,
+            contacto: `+${l.whatsapp}`,
+            estado: l.status === 'Agendado' ? 'Finalizado' : l.status === 'Contactado' ? 'Enviado a IA' : 'Pendiente',
+            fecha: new Date(l.created_at).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' }),
+          }))
+        );
+      })
+      .catch(() => {
+        if (active) setLeads([]);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex font-sans">
@@ -68,6 +106,18 @@ export default function AdminDashboardPage() {
             >
               <LayoutDashboard className="w-5 h-5" />
               <span>Dashboard</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('calendar')}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-colors cursor-pointer ${
+                activeTab === 'calendar'
+                  ? 'bg-emerald-600/20 text-emerald-400 border border-emerald-500/30'
+                  : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+              }`}
+            >
+              <Calendar className="w-5 h-5" />
+              <span>Calendario</span>
             </button>
             <button
               type="button"
@@ -118,18 +168,38 @@ export default function AdminDashboardPage() {
       {/* Áreas de Contenido Principal del Dashboard */}
       <main className="flex-1 p-8 overflow-y-auto space-y-8">
         {/* Cabecera del Panel */}
-        <header className="flex items-center justify-between pb-6 border-b border-slate-800">
+        <header className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-slate-800">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight text-white">Dashboard General</h1>
-            <p className="text-slate-400 text-sm mt-1">Control Center y Monitoreo de Leads en Tiempo Real</p>
+            <h1 className="text-3xl font-bold tracking-tight text-white">
+              {activeTab === 'calendar' ? 'Calendario de Consultorías' : 'Dashboard General'}
+            </h1>
+            <p className="text-slate-400 text-sm mt-1">
+              {activeTab === 'calendar'
+                ? 'Seguimiento de citas confirmadas, disponibilidad y bloqueos en tiempo real'
+                : 'Control Center y Monitoreo de Leads en Tiempo Real'}
+            </p>
           </div>
-          <div className="px-4 py-2 rounded-full bg-emerald-950 border border-emerald-500/40 text-emerald-400 text-xs font-semibold flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span>Sistema Operativo Estable</span>
+          <div className="flex items-center gap-3">
+            {/* Botón de retorno rápido hacia la web pública oficial */}
+            <Link
+              href="/"
+              className="px-4 py-2 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-emerald-500/50 text-slate-200 hover:text-emerald-300 text-xs font-semibold flex items-center gap-2 transition-colors no-underline"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Ir a la Web Oficial</span>
+            </Link>
+            <div className="px-4 py-2 rounded-full bg-emerald-950 border border-emerald-500/40 text-emerald-400 text-xs font-semibold flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span>Sistema Operativo Estable</span>
+            </div>
           </div>
         </header>
 
-        {/* Grid de Métricas Principales */}
+        {activeTab === 'calendar' ? (
+          <CalendarView />
+        ) : (
+          <>
+            {/* Grid de Métricas Principales */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
           <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
             <div className="flex items-center justify-between text-slate-400">
@@ -203,6 +273,8 @@ export default function AdminDashboardPage() {
             </table>
           </div>
         </section>
+          </>
+        )}
       </main>
     </div>
   );

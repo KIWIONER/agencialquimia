@@ -22,6 +22,14 @@ import { useState, useEffect, useRef, FormEvent } from 'react';
 import { Bot, X, Send, MessageCircle, AlertTriangle, RefreshCw } from 'lucide-react';
 import { ChatMessage, ChatResponseData } from '@/types/chat';
 
+function createMsgId(prefix: string): string {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+function getCurrentTimeLabel(): string {
+  return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
 export default function ChatWidget() {
   // Estado de visibilidad de la ventana del chat
   const [isOpen, setIsOpen] = useState(false);
@@ -85,18 +93,16 @@ export default function ChatWidget() {
   }, [isOpen]);
 
   /**
-   * Envío del mensaje del usuario a través de la API Route proxy
+   * Envío de un mensaje de texto (desde formulario o chip de respuesta rápida)
    */
-  const handleSendMessage = async (e: FormEvent) => {
-    e.preventDefault();
-    const trimmed = inputValue.trim();
+  const submitMessage = async (textToSend: string) => {
+    const trimmed = textToSend.trim();
     if (!trimmed || isTyping) return;
 
-    const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const timeStr = getCurrentTimeLabel();
 
-    // 1. Agregar mensaje del usuario al estado
     const userMsg: ChatMessage = {
-      id: `user-${Date.now()}`,
+      id: createMsgId('user'),
       sender: 'user',
       text: trimmed,
       timestamp: timeStr,
@@ -108,7 +114,6 @@ export default function ChatWidget() {
     setFallbackUrl(null);
 
     try {
-      // 2. Llamada a la API Route interna de Next.js
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -125,23 +130,22 @@ export default function ChatWidget() {
         setFallbackUrl(data.fallbackUrl);
       }
 
-      // 3. Insertar respuesta del bot
       const botMsg: ChatMessage = {
-        id: `bot-${Date.now()}`,
+        id: createMsgId('bot'),
         sender: 'bot',
         text: data.response,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        timestamp: getCurrentTimeLabel(),
         error: !!data.error,
+        quickReplies: data.quickReplies,
       };
 
       setMessages((prev) => [...prev, botMsg]);
     } catch {
-      // 4. Captura de errores inesperados de red
       const errorMsg: ChatMessage = {
-        id: `error-${Date.now()}`,
+        id: createMsgId('error'),
         sender: 'bot',
         text: 'Lo siento, mi conexión ha experimentado una pequeña interrupción. Puedes escribirnos directamente por WhatsApp.',
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        timestamp: getCurrentTimeLabel(),
         error: true,
       };
       setMessages((prev) => [...prev, errorMsg]);
@@ -149,6 +153,14 @@ export default function ChatWidget() {
     } finally {
       setIsTyping(false);
     }
+  };
+
+  /**
+   * Manejador del formulario de entrada del chat
+   */
+  const handleSendMessage = async (e: FormEvent) => {
+    e.preventDefault();
+    await submitMessage(inputValue);
   };
 
   return (
@@ -219,6 +231,21 @@ export default function ChatWidget() {
                   }`}
                 >
                   <p className="leading-relaxed whitespace-pre-wrap">{msg.text}</p>
+                  {msg.quickReplies && msg.quickReplies.length > 0 && (
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
+                      {msg.quickReplies.map((qr) => (
+                        <button
+                          key={`${msg.id}-${qr.value}`}
+                          type="button"
+                          disabled={isTyping}
+                          onClick={() => void submitMessage(qr.value)}
+                          className="px-2.5 py-1 rounded-full bg-emerald-950/90 hover:bg-emerald-500 hover:text-emerald-950 text-emerald-200 border border-emerald-500/40 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+                        >
+                          {qr.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   <span className="block text-[10px] opacity-60 text-right mt-1 font-mono">
                     {msg.timestamp}
                   </span>
