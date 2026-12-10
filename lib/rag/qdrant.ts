@@ -11,7 +11,7 @@
 
 import { QdrantClient } from '@qdrant/js-client-rest';
 
-const COLLECTION_NAME = process.env.QDRANT_COLLECTION || 'agencialquimia_kb';
+const COLLECTION_NAME = process.env.QDRANT_COLLECTION || 'qdrant-agencialquimia';
 
 let cachedQdrantClient: QdrantClient | null = null;
 
@@ -43,24 +43,45 @@ function getQdrantClient(): QdrantClient {
 }
 
 /**
- * Genera un vector de embedding usando el proveedor LLM configurado.
+ * Genera un vector de embedding usando el proveedor LLM configurado
+ * (`ollama`, `openai` o `gemini`).
  */
 export async function generateEmbedding(text: string): Promise<number[] | null> {
-  const apiKey = process.env.LLM_API_KEY;
-  if (!apiKey) return null;
-
+  const apiKey = process.env.LLM_API_KEY || '';
   const provider = (process.env.LLM_PROVIDER || 'gemini').toLowerCase();
 
   try {
+    if (provider === 'ollama') {
+      const baseUrl = (process.env.LLM_BASE_URL || 'http://127.0.0.1:11434').replace(/\/$/, '');
+      const embeddingModel = process.env.LLM_EMBEDDING_MODEL || 'nomic-embed-text';
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+
+      const res = await fetch(`${baseUrl}/v1/embeddings`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          model: embeddingModel,
+          input: text,
+        }),
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      return (data.data?.[0]?.embedding as number[]) ?? null;
+    }
+
+    if (!apiKey) return null;
+
     if (provider === 'openai') {
-      const res = await fetch('https://api.openai.com/v1/embeddings', {
+      const baseUrl = (process.env.LLM_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
+      const res = await fetch(`${baseUrl}/embeddings`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${apiKey}`,
         },
         body: JSON.stringify({
-          model: 'text-embedding-3-small',
+          model: process.env.LLM_EMBEDDING_MODEL || 'text-embedding-3-small',
           input: text,
         }),
       });

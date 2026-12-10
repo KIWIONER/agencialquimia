@@ -69,16 +69,17 @@ function deterministicKnowledgeFallback(question: string): string {
 }
 
 /**
- * Responde preguntas comerciales usando Qdrant RAG + base oficial + LLM acotado.
+ * Responde preguntas comerciales usando Qdrant RAG + base oficial + LLM acotado
+ * (`ollama`, `openai` o `gemini`), con fallback determinista si falla o no hay GPU/API.
  */
 export async function answerBusinessQuestion(
   question: string,
   history: SessionHistoryItem[] = []
 ): Promise<string> {
-  const apiKey = process.env.LLM_API_KEY;
+  const apiKey = process.env.LLM_API_KEY || '';
   const provider = (process.env.LLM_PROVIDER || 'gemini').toLowerCase();
 
-  if (!apiKey) {
+  if (provider !== 'ollama' && !apiKey) {
     return deterministicKnowledgeFallback(question);
   }
 
@@ -100,23 +101,31 @@ export async function answerBusinessQuestion(
 
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 7000);
+    const timeoutId = setTimeout(() => controller.abort(), provider === 'ollama' ? 12000 : 7000);
 
-    if (provider === 'openai') {
+    if (provider === 'ollama' || provider === 'openai') {
+      const baseUrl =
+        provider === 'ollama'
+          ? `${(process.env.LLM_BASE_URL || 'http://127.0.0.1:11434').replace(/\/$/, '')}/v1`
+          : (process.env.LLM_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
+
+      const model =
+        process.env.LLM_MODEL || (provider === 'ollama' ? 'qwen2.5:14b' : 'gpt-4o-mini');
+
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+
       const messages = [
         { role: 'system', content: systemPrompt },
         ...history.slice(-6).map((h) => ({ role: h.role, content: h.content })),
         { role: 'user', content: question },
       ];
 
-      const res = await fetch('https://api.openai.com/v1/chat/completions', {
+      const res = await fetch(`${baseUrl}/chat/completions`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${apiKey}`,
-        },
+        headers,
         body: JSON.stringify({
-          model: 'gpt-4o-mini',
+          model,
           messages,
           temperature: 0.3,
           max_tokens: 280,
@@ -125,7 +134,7 @@ export async function answerBusinessQuestion(
       });
 
       clearTimeout(timeoutId);
-      if (!res.ok) throw new Error(`OpenAI HTTP ${res.status}`);
+      if (!res.ok) throw new Error(`${provider} HTTP ${res.status}`);
       const data = await res.json();
       const text = data.choices?.[0]?.message?.content?.trim();
       return text || deterministicKnowledgeFallback(question);
