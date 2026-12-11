@@ -22,9 +22,6 @@ import { useState, useEffect, useRef, FormEvent } from 'react';
 import { Bot, X, Send, MessageCircle, AlertTriangle, RefreshCw, Lock } from 'lucide-react';
 import { ChatMessage, ChatResponseData } from '@/types/chat';
 
-/** Interruptor maestro para habilitar/bloquear el widget del agente IA */
-const CHAT_AGENT_ENABLED = false;
-
 function createMsgId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
@@ -34,6 +31,11 @@ function getCurrentTimeLabel(): string {
 }
 
 export default function ChatWidget() {
+  // Estado dinámico del chat controlado desde /admin (por defecto bloqueado hasta confirmar API)
+  const [chatEnabled, setChatEnabled] = useState(false);
+  const [maintenanceMessage, setMaintenanceMessage] = useState(
+    'Agente IA en mantenimiento (Próximamente)'
+  );
   // Estado de visibilidad de la ventana del chat
   const [isOpen, setIsOpen] = useState(false);
   // Historial de mensajes en sesión
@@ -72,16 +74,32 @@ export default function ChatWidget() {
     }
   }, [messages, isOpen]);
 
-  // Escuchar eventos globales para abrir el chat desde botones externos (desactivado si CHAT_AGENT_ENABLED=false)
+  // Consultar si el chat está habilitado desde /api/chat/status
   useEffect(() => {
-    if (!CHAT_AGENT_ENABLED) return;
+    let active = true;
+    fetch('/api/chat/status')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { chatEnabled?: boolean; maintenanceMessage?: string } | null) => {
+        if (!active || !data) return;
+        setChatEnabled(Boolean(data.chatEnabled));
+        if (data.maintenanceMessage) setMaintenanceMessage(data.maintenanceMessage);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Escuchar eventos globales para abrir el chat desde botones externos
+  useEffect(() => {
+    if (!chatEnabled) return;
     const handleCustomOpen = () => {
       setIsOpen(true);
     };
 
     window.addEventListener('open-ai-chat', handleCustomOpen);
     return () => window.removeEventListener('open-ai-chat', handleCustomOpen);
-  }, []);
+  }, [chatEnabled]);
 
   // Control de la tecla Escape para cerrar el chat de forma accesible
   useEffect(() => {
@@ -169,35 +187,31 @@ export default function ChatWidget() {
 
   return (
     <>
-      {/* Botón Flotante Disparador del Chat (bloqueado temporalmente hasta activar el agente) */}
+      {/* Botón Flotante Disparador del Chat (controlado desde /admin) */}
       <button
         ref={triggerBtnRef}
         type="button"
-        disabled={!CHAT_AGENT_ENABLED}
-        aria-disabled={!CHAT_AGENT_ENABLED}
+        disabled={!chatEnabled}
+        aria-disabled={!chatEnabled}
         onClick={() => {
-          if (CHAT_AGENT_ENABLED) setIsOpen((prev) => !prev);
+          if (chatEnabled) setIsOpen((prev) => !prev);
         }}
-        title={
-          CHAT_AGENT_ENABLED
-            ? 'Abrir chat de asistente IA 24/7'
-            : 'Agente IA en mantenimiento (Próximamente)'
-        }
+        title={chatEnabled ? 'Abrir chat de asistente IA 24/7' : maintenanceMessage}
         className={`fixed bottom-6 right-6 z-50 p-4 rounded-full border-2 shadow-2xl flex items-center justify-center transition-all duration-300 focus:outline-none ${
-          CHAT_AGENT_ENABLED
+          chatEnabled
             ? 'bg-emerald-950 hover:bg-emerald-900 text-emerald-400 border-emerald-500 hover:scale-105 cursor-pointer'
             : 'bg-slate-900/90 text-slate-400 border-slate-700 opacity-75 cursor-not-allowed'
         }`}
         aria-label={
-          !CHAT_AGENT_ENABLED
+          !chatEnabled
             ? 'Asistente IA temporalmente bloqueado'
             : isOpen
             ? 'Cerrar chat de asistente IA'
             : 'Abrir chat de asistente IA 24/7'
         }
-        aria-expanded={CHAT_AGENT_ENABLED ? isOpen : false}
+        aria-expanded={chatEnabled ? isOpen : false}
       >
-        {!CHAT_AGENT_ENABLED ? (
+        {!chatEnabled ? (
           <div className="relative">
             <Bot className="w-6 h-6 opacity-60" />
             <Lock className="w-3.5 h-3.5 text-amber-400 absolute -bottom-1 -right-1.5 bg-slate-950 rounded-full p-0.5" />

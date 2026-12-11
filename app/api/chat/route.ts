@@ -13,6 +13,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ChatRequestPayload, ChatResponseData } from '@/types/chat';
 import { handleIncomingMessage } from '@/lib/agent/orchestrator';
 import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
+import { recordTelemetry } from '@/lib/telemetry/logger';
 
 /** Enlace directo de respaldo hacia WhatsApp en caso de error inesperado del servidor */
 const WHATSAPP_FALLBACK_URL =
@@ -63,6 +64,12 @@ export async function POST(req: NextRequest) {
     });
   } catch (error: unknown) {
     console.error('[Chat API Server Error]:', error);
+    await recordTelemetry({
+      level: 'error',
+      source: 'chat',
+      event: 'chat_api_error',
+      message: error instanceof Error ? error.message : 'Error inesperado en /api/chat',
+    });
     return NextResponse.json<ChatResponseData>(
       {
         response:

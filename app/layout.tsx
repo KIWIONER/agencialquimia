@@ -52,7 +52,7 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://cerebro.agencialquimia.com" />
       </head>
-      <body className="antialiased selection:bg-emerald-500/30 selection:text-emerald-900">
+      <body className="antialiased selection:bg-emerald-500/35 selection:text-white">
         {/* Marcado JSON-LD Schema.org para SEO Local */}
         <JsonLd />
         {children}

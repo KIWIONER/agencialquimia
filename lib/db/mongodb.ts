@@ -58,6 +58,22 @@ async function ensureIndexes(db: Db): Promise<void> {
       { created_at: -1 },
       { name: 'idx_leads_created_desc' }
     ),
+    db.collection('clients').createIndex(
+      { created_at: -1 },
+      { name: 'idx_clients_created_desc' }
+    ),
+    db.collection('knowledge_docs').createIndex(
+      { slug: 1 },
+      { name: 'idx_knowledge_slug_unique', unique: true }
+    ),
+    db.collection('prospect_pins').createIndex(
+      { osm_id: 1 },
+      { name: 'idx_prospect_osm_unique', unique: true }
+    ),
+    db.collection('telemetry_logs').createIndex(
+      { created_at: -1 },
+      { name: 'idx_telemetry_created_desc' }
+    ),
   ]);
 
   if (globalForMongo.__agencialquimiaMongo) {

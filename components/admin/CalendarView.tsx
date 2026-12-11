@@ -24,8 +24,10 @@ import {
   RefreshCw,
   MessageSquare,
   Lock,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { Appointment, AppointmentStatus, BlockedDate, TimeSlot } from '@/types/appointment';
+import { AvailabilitySettings } from '@/types/admin';
 
 const WEEKDAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 
@@ -69,6 +71,11 @@ export default function CalendarView() {
   const [newSector, setNewSector] = useState('');
   const [newTime, setNewTime] = useState('');
   const [saving, setSaving] = useState(false);
+
+  // Configuración de reglas y buffers
+  const [showRules, setShowRules] = useState(false);
+  const [rulesSettings, setRulesSettings] = useState<AvailabilitySettings | null>(null);
+  const [savingRules, setSavingRules] = useState(false);
 
   const monthRange = useMemo(() => {
     const year = currentMonth.getFullYear();
@@ -182,6 +189,41 @@ export default function CalendarView() {
     }
   };
 
+  const handleToggleRules = async () => {
+    const next = !showRules;
+    setShowRules(next);
+    if (next && !rulesSettings) {
+      const res = await fetch('/api/admin/availability-rules', { headers: getHeaders() });
+      if (res.ok) {
+        const data = (await res.json()) as { settings: AvailabilitySettings };
+        setRulesSettings(data.settings);
+      }
+    }
+  };
+
+  const handleSaveRules = async () => {
+    if (!rulesSettings) return;
+    setSavingRules(true);
+    try {
+      const res = await fetch('/api/admin/availability-rules', {
+        method: 'PUT',
+        headers: getHeaders(),
+        body: JSON.stringify({
+          rules: rulesSettings.rules,
+          buffer_minutes: rulesSettings.buffer_minutes,
+          max_daily_appointments: rulesSettings.max_daily_appointments,
+        }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { settings: AvailabilitySettings };
+        setRulesSettings(data.settings);
+        setShowRules(false);
+      }
+    } finally {
+      setSavingRules(false);
+    }
+  };
+
   const handleCreateManualBooking = async (e: FormEvent) => {
     e.preventDefault();
     if (!newName.trim() || !newPhone.trim() || !newTime) return;
@@ -274,6 +316,118 @@ export default function CalendarView() {
       {warning && (
         <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-sm">
           {warning}
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-slate-400">
+          Gestiona consultorías confirmadas, bloqueos de días y márgenes entre reuniones.
+        </p>
+        <button
+          type="button"
+          onClick={() => void handleToggleRules()}
+          className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-white/10 text-xs font-semibold text-emerald-300 flex items-center gap-2 cursor-pointer"
+        >
+          <SlidersHorizontal className="w-3.5 h-3.5" />
+          <span>{showRules ? 'Ocultar Reglas y Buffers' : 'Configurar Horarios y Buffers'}</span>
+        </button>
+      </div>
+
+      {showRules && rulesSettings && (
+        <div className="p-5 rounded-2xl bg-slate-900 border border-emerald-500/30 space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="text-xs text-slate-300 block mb-1">
+                Buffer entre citas (minutos de margen)
+              </label>
+              <select
+                value={rulesSettings.buffer_minutes}
+                onChange={(e) =>
+                  setRulesSettings({ ...rulesSettings, buffer_minutes: Number(e.target.value) })
+                }
+                className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-white/10 text-xs text-white"
+              >
+                <option value={0}>0 min (sin margen)</option>
+                <option value={15}>15 min</option>
+                <option value={30}>30 min</option>
+              </select>
+            </div>
+            <div>
+              <label className="text-xs text-slate-300 block mb-1">
+                Máximo de consultorías por día
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={20}
+                value={rulesSettings.max_daily_appointments}
+                onChange={(e) =>
+                  setRulesSettings({
+                    ...rulesSettings,
+                    max_daily_appointments: Number(e.target.value) || 1,
+                  })
+                }
+                className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-white/10 text-xs text-white"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+            {rulesSettings.rules.map((rule, idx) => {
+              const dayNames = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+              return (
+                <div
+                  key={`${rule.day_of_week}-${idx}`}
+                  className="p-2.5 rounded-xl bg-slate-950 border border-white/10 flex items-center justify-between gap-2 text-xs"
+                >
+                  <label className="flex items-center gap-2 text-slate-200 font-semibold cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={rule.is_active}
+                      onChange={(e) => {
+                        const nextRules = [...rulesSettings.rules];
+                        nextRules[idx] = { ...rule, is_active: e.target.checked };
+                        setRulesSettings({ ...rulesSettings, rules: nextRules });
+                      }}
+                    />
+                    <span>{dayNames[rule.day_of_week]}</span>
+                  </label>
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="time"
+                      value={rule.start_time}
+                      onChange={(e) => {
+                        const nextRules = [...rulesSettings.rules];
+                        nextRules[idx] = { ...rule, start_time: e.target.value };
+                        setRulesSettings({ ...rulesSettings, rules: nextRules });
+                      }}
+                      className="px-2 py-1 rounded bg-slate-900 border border-white/10 text-white"
+                    />
+                    <span className="text-slate-500">-</span>
+                    <input
+                      type="time"
+                      value={rule.end_time}
+                      onChange={(e) => {
+                        const nextRules = [...rulesSettings.rules];
+                        nextRules[idx] = { ...rule, end_time: e.target.value };
+                        setRulesSettings({ ...rulesSettings, rules: nextRules });
+                      }}
+                      className="px-2 py-1 rounded bg-slate-900 border border-white/10 text-white"
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            disabled={savingRules}
+            onClick={() => void handleSaveRules()}
+            className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold cursor-pointer"
+          >
+            {savingRules ? 'Guardando reglas...' : 'Guardar Reglas de Agenda'}
+          </button>
         </div>
       )}
 

@@ -4,20 +4,21 @@
  * ==============================================================================
  * Descripción:
  *  Motor determinista de cálculo de disponibilidad horaria en zona horaria
- *  `Europe/Madrid`. Cruza las reglas semanales (`availability_rules`), los días
- *  bloqueados (`blocked_dates`) y las citas activas (`appointments`) en MongoDB
- *  Atlas (o memoria local si `MONGODB_URI` no está definido).
+ *  `Europe/Madrid`. Soporta reglas semanales configurables, días bloqueados,
+ *  margen de descanso entre citas (`buffer_minutes`) y tope diario máximo
+ *  (`max_daily_appointments`), preservando Zero Double-Booking.
  * ==============================================================================
  */
 
 import { getMongoDb, isMongoConfigured } from '@/lib/db/mongodb';
 import { getLocalStore } from '@/lib/db/localMemory';
-import { AvailabilityRule, BlockedDate, TimeSlot } from '@/types/appointment';
+import { AvailabilitySettings, WeeklyAvailabilityRule } from '@/types/admin';
+import { BlockedDate, TimeSlot } from '@/types/appointment';
 
 const MADRID_TZ = 'Europe/Madrid';
 
 /** Horario comercial por defecto: Lunes a Jueves (09:30-13:30, 16:00-19:00) y Viernes (09:30-14:00) */
-const DEFAULT_RULES: Omit<AvailabilityRule, 'id'>[] = [
+export const DEFAULT_WEEKLY_RULES: WeeklyAvailabilityRule[] = [
   { day_of_week: 1, start_time: '09:30', end_time: '13:30', slot_duration_minutes: 30, is_active: true },
   { day_of_week: 1, start_time: '16:00', end_time: '19:00', slot_duration_minutes: 30, is_active: true },
   { day_of_week: 2, start_time: '09:30', end_time: '13:30', slot_duration_minutes: 30, is_active: true },
@@ -28,6 +29,58 @@ const DEFAULT_RULES: Omit<AvailabilityRule, 'id'>[] = [
   { day_of_week: 4, start_time: '16:00', end_time: '19:00', slot_duration_minutes: 30, is_active: true },
   { day_of_week: 5, start_time: '09:30', end_time: '14:00', slot_duration_minutes: 30, is_active: true },
 ];
+
+export function getDefaultAvailabilitySettings(): AvailabilitySettings {
+  return {
+    id: 'default',
+    rules: DEFAULT_WEEKLY_RULES,
+    buffer_minutes: 0,
+    max_daily_appointments: 6,
+    updated_at: new Date().toISOString(),
+  };
+}
+
+/**
+ * Obtiene la configuración de horarios y buffers desde MongoDB o respaldo local.
+ */
+export async function getAvailabilitySettings(): Promise<AvailabilitySettings> {
+  if (isMongoConfigured()) {
+    const db = await getMongoDb();
+    const doc = await db
+      .collection<AvailabilitySettings>('availability_settings')
+      .findOne({ id: 'default' }, { projection: { _id: 0 } });
+    if (doc) return doc;
+    return getDefaultAvailabilitySettings();
+  }
+
+  return getLocalStore().availabilitySettings ?? getDefaultAvailabilitySettings();
+}
+
+/**
+ * Guarda la configuración de horarios, buffers y tope diario desde `/admin`.
+ */
+export async function saveAvailabilitySettings(
+  input: Pick<AvailabilitySettings, 'rules' | 'buffer_minutes' | 'max_daily_appointments'>
+): Promise<AvailabilitySettings> {
+  const doc: AvailabilitySettings = {
+    id: 'default',
+    rules: input.rules,
+    buffer_minutes: Math.max(0, Math.min(60, input.buffer_minutes)),
+    max_daily_appointments: Math.max(1, Math.min(24, input.max_daily_appointments)),
+    updated_at: new Date().toISOString(),
+  };
+
+  if (isMongoConfigured()) {
+    const db = await getMongoDb();
+    await db
+      .collection<AvailabilitySettings>('availability_settings')
+      .updateOne({ id: 'default' }, { $set: doc }, { upsert: true });
+  } else {
+    getLocalStore().availabilitySettings = doc;
+  }
+
+  return doc;
+}
 
 export function getNowInMadrid(): { date: string; time: string } {
   const now = new Date();
@@ -86,48 +139,59 @@ export async function getAvailableSlots(dateStr: string): Promise<TimeSlot[]> {
     return [];
   }
 
+  const settings = await getAvailabilitySettings();
   const dayOfWeek = getDayOfWeek(dateStr);
-  let rules: Omit<AvailabilityRule, 'id'>[] = DEFAULT_RULES.filter(
-    (r) => r.day_of_week === dayOfWeek && r.is_active
-  );
+  const rules = settings.rules.filter((r) => r.day_of_week === dayOfWeek && r.is_active);
+
+  if (rules.length === 0) {
+    return [];
+  }
+
   let blockedEntry: BlockedDate | null = null;
-  const occupiedStartTimes = new Set<string>();
+  const activeAppointments: { startMin: number; endMin: number; startStr: string }[] = [];
 
   if (isMongoConfigured()) {
     const db = await getMongoDb();
 
-    const [dbRules, dbBlocked, dbAppointments] = await Promise.all([
-      db
-        .collection<Omit<AvailabilityRule, 'id'>>('availability_rules')
-        .find({ day_of_week: dayOfWeek, is_active: true })
-        .toArray(),
+    const [dbBlocked, dbAppointments] = await Promise.all([
       db.collection<BlockedDate>('blocked_dates').findOne({ blocked_date: dateStr }),
       db
-        .collection<{ start_time: string }>('appointments')
+        .collection<{ start_time: string; end_time?: string }>('appointments')
         .find(
           { appointment_date: dateStr, status: { $ne: 'cancelled' } },
-          { projection: { start_time: 1 } }
+          { projection: { start_time: 1, end_time: 1 } }
         )
         .toArray(),
     ]);
 
-    if (dbRules.length > 0) {
-      rules = dbRules;
-    }
     if (dbBlocked) {
       blockedEntry = dbBlocked;
     }
     for (const appt of dbAppointments) {
-      occupiedStartTimes.add(normalizeTime(appt.start_time));
+      const startStr = normalizeTime(appt.start_time);
+      const startMin = timeToMinutes(startStr);
+      const endMin = appt.end_time ? timeToMinutes(appt.end_time) : startMin + 30;
+      activeAppointments.push({ startMin, endMin, startStr });
     }
   } else {
     const store = getLocalStore();
     blockedEntry = store.blockedDates.find((b) => b.blocked_date === dateStr) ?? null;
     for (const appt of store.appointments) {
       if (appt.appointment_date === dateStr && appt.status !== 'cancelled') {
-        occupiedStartTimes.add(normalizeTime(appt.start_time));
+        const startStr = normalizeTime(appt.start_time);
+        const startMin = timeToMinutes(startStr);
+        const endMin = appt.end_time ? timeToMinutes(appt.end_time) : startMin + 30;
+        activeAppointments.push({ startMin, endMin, startStr });
       }
     }
+  }
+
+  // Respetar límite máximo diario de reuniones
+  if (
+    settings.max_daily_appointments > 0 &&
+    activeAppointments.length >= settings.max_daily_appointments
+  ) {
+    return [];
   }
 
   if (blockedEntry && (!blockedEntry.blocked_slots || blockedEntry.blocked_slots.length === 0)) {
@@ -138,6 +202,7 @@ export async function getAvailableSlots(dateStr: string): Promise<TimeSlot[]> {
     (blockedEntry?.blocked_slots ?? []).map((t) => normalizeTime(t))
   );
 
+  const buffer = settings.buffer_minutes || 0;
   const minMinutesToday = dateStr === nowMadrid.date ? timeToMinutes(nowMadrid.time) + 30 : -1;
   const slots: TimeSlot[] = [];
 
@@ -149,12 +214,15 @@ export async function getAvailableSlots(dateStr: string): Promise<TimeSlot[]> {
     for (let cursor = startMin; cursor + duration <= endMin; cursor += duration) {
       const slotStart = minutesToTime(cursor);
       const slotEnd = minutesToTime(cursor + duration);
+      const slotEndMin = cursor + duration;
 
-      if (
-        cursor >= minMinutesToday &&
-        !occupiedStartTimes.has(slotStart) &&
-        !blockedSlotSet.has(slotStart)
-      ) {
+      const overlapsWithBuffer = activeAppointments.some((appt) => {
+        const busyStart = appt.startMin - buffer;
+        const busyEnd = appt.endMin + buffer;
+        return cursor < busyEnd && slotEndMin > busyStart;
+      });
+
+      if (cursor >= minMinutesToday && !overlapsWithBuffer && !blockedSlotSet.has(slotStart)) {
         slots.push({
           startTime: slotStart,
           endTime: slotEnd,
