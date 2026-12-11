@@ -301,7 +301,7 @@ export default function AdminDashboardPage() {
           <button
             type="button"
             onClick={() => void handleLogout()}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-red-950/60 hover:text-red-300 border border-slate-700 hover:border-red-500/40 text-slate-300 font-medium transition-colors cursor-pointer"
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 hover:text-white border border-slate-700 hover:border-slate-500 text-slate-300 font-medium transition-colors cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Cerrar sesión</span>

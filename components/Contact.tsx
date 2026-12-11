@@ -90,7 +90,7 @@ export default function Contact() {
       <div className="max-w-4xl mx-auto px-6">
         {/* Encabezado del Formulario */}
         <div className="text-center space-y-4 mb-14">
-          <span className="text-emerald-400 font-bold tracking-widest text-xs uppercase px-3.5 py-1.5 rounded-full bg-[#161a22] border border-emerald-500/30">
+          <span className="inline-block mb-2 text-emerald-400 font-bold tracking-widest text-xs uppercase px-3.5 py-1.5 rounded-full bg-[#161a22] border border-emerald-500/30">
             Diagnóstico Gratuito
           </span>
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-white">

@@ -38,16 +38,15 @@ function DemoCard({ sector, title, description, image, link, isLocked }: DemoCar
   if (isLocked) {
     return (
       <div className="rounded-2xl bg-[#161a22] border border-emerald-500/30 overflow-hidden flex flex-col shadow-lg">
-        {/* Imagen de vista previa con atenuación sutil para demos bajo demanda */}
-        <div className="relative aspect-video w-full overflow-hidden bg-[#0b0d10]">
+        {/* Imagen de vista previa nítida para demos bajo demanda */}
+        <div className="relative aspect-video w-full overflow-hidden bg-[#0b0d10] border-b border-white/10">
           <Image
             src={image}
             alt={`Vista previa de ${title}`}
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-            className="object-cover brightness-75 saturate-75"
+            className="object-cover brightness-90"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#161a22] via-[#161a22]/40 to-transparent" />
           <div className="absolute top-3.5 left-3.5 z-10 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0b0d10]/85 backdrop-blur-md text-emerald-300 text-xs font-bold border border-emerald-500/40">
             <Lock className="w-3.5 h-3.5 text-emerald-400" />
             <span>ACCESO BAJO DEMANDA</span>
@@ -55,7 +54,7 @@ function DemoCard({ sector, title, description, image, link, isLocked }: DemoCar
         </div>
 
         {/* Contenido informativo de la tarjeta */}
-        <div className="p-6 pt-3 flex-1 flex flex-col justify-between space-y-4">
+        <div className="p-6 pt-5 flex-1 flex flex-col justify-between space-y-4">
           <div>
             <span className="text-xs font-mono tracking-widest text-emerald-300 uppercase block mb-1.5 font-bold">
               {sector}
@@ -75,8 +74,8 @@ function DemoCard({ sector, title, description, image, link, isLocked }: DemoCar
       rel="noopener noreferrer"
       className="rounded-2xl glass-card-dark hover:border-emerald-500/60 hover:-translate-y-1 transition-all duration-300 group overflow-hidden flex flex-col no-underline shadow-lg hover:shadow-emerald-500/10"
     >
-      {/* Imagen de vista previa interactiva con efecto zoom */}
-      <div className="relative aspect-video w-full overflow-hidden bg-[#0b0d10]">
+      {/* Imagen de vista previa nítida y bien definida con efecto zoom */}
+      <div className="relative aspect-video w-full overflow-hidden bg-[#0b0d10] border-b border-white/10">
         <Image
           src={image}
           alt={`Vista previa de la demo ${title}`}
@@ -84,7 +83,6 @@ function DemoCard({ sector, title, description, image, link, isLocked }: DemoCar
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
           className="object-cover transition-transform duration-500 group-hover:scale-105"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#161a22] via-[#161a22]/30 to-transparent" />
         <div className="absolute top-3.5 left-3.5 z-10 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0b0d10]/85 backdrop-blur-md text-emerald-300 text-xs font-bold border border-emerald-500/40">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
           <span>LIVE DEMO</span>
@@ -92,7 +90,7 @@ function DemoCard({ sector, title, description, image, link, isLocked }: DemoCar
       </div>
 
       {/* Contenido comercial y enlace directo */}
-      <div className="p-6 pt-3 flex-1 flex flex-col justify-between space-y-4">
+      <div className="p-6 pt-5 flex-1 flex flex-col justify-between space-y-4">
         <div>
           <span className="text-xs font-mono tracking-widest text-emerald-300 uppercase block mb-1.5 font-bold">
             {sector}
@@ -119,7 +117,7 @@ export default function Demos() {
       <div className="max-w-7xl mx-auto px-6">
         {/* Encabezado de Demos en Vivo */}
         <div className="text-center max-w-3xl mx-auto mb-16 space-y-4">
-          <span className="text-emerald-400 font-bold tracking-widest text-xs uppercase px-3.5 py-1.5 rounded-full bg-[#161a22] border border-emerald-500/30">
+          <span className="inline-block mb-2 text-emerald-400 font-bold tracking-widest text-xs uppercase px-3.5 py-1.5 rounded-full bg-[#161a22] border border-emerald-500/30">
             Demos en Vivo
           </span>
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-white">

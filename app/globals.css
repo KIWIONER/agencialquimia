@@ -24,6 +24,11 @@
   --accent-glow: #34d399;
 }
 
+/* Tamaño base +2px (18px en lugar de 16px) para mejorar legibilidad global en rem */
+html {
+  font-size: 18px;
+}
+
 /* Estilos base del cuerpo en fondo Negro-Grisáceo con fallback del sistema WPO */
 body {
   background-color: #0b0d10;

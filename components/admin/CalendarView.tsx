@@ -360,10 +360,10 @@ export default function CalendarView() {
                   }}
                   className={`h-20 p-2 rounded-xl border text-left flex flex-col justify-between transition-all cursor-pointer ${
                     isSelected
-                      ? 'bg-emerald-500/15 border-emerald-400 shadow-lg shadow-emerald-500/10'
+                      ? 'bg-emerald-500/15 border-emerald-500/50 ring-1 ring-inset ring-emerald-400/30'
                       : isBlocked
-                      ? 'bg-red-950/30 border-red-500/30 hover:border-red-400/50'
-                      : 'bg-slate-950/70 border-slate-800 hover:border-slate-600'
+                      ? 'bg-amber-950/20 border-amber-500/25 hover:border-amber-400/40'
+                      : 'bg-slate-950/70 border-white/10 hover:border-white/25'
                   }`}
                 >
                   <div className="flex items-center justify-between w-full">
@@ -409,10 +409,10 @@ export default function CalendarView() {
               <button
                 type="button"
                 onClick={() => void handleToggleBlockDay()}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                   isSelectedDayBlocked
-                    ? 'bg-red-500/20 border-red-500/40 text-red-300'
-                    : 'bg-slate-800 border-slate-700 text-slate-300 hover:border-red-500/40'
+                    ? 'bg-slate-800 border-amber-500/40 text-amber-300 hover:bg-slate-700'
+                    : 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700 hover:border-slate-500'
                 }`}
               >
                 {isSelectedDayBlocked ? 'Desbloquear' : 'Bloquear día'}

@@ -16,11 +16,11 @@ import { Check, Star, ArrowRight } from 'lucide-react';
 
 export default function Pricing() {
   return (
-    <section id="pricing" className="py-24 bg-[#0b0d10] border-y border-white/10 relative">
-      <div className="max-w-7xl mx-auto px-6">
+    <section id="pricing" className="min-h-screen flex flex-col justify-center pt-28 pb-24 bg-[#0b0d10] border-y border-white/10 relative">
+      <div className="max-w-7xl mx-auto px-6 w-full">
         {/* Encabezado de precios */}
-        <div className="text-center max-w-3xl mx-auto mb-16 space-y-4">
-          <span className="text-emerald-400 font-bold tracking-widest text-xs uppercase px-3.5 py-1.5 rounded-full bg-[#161a22] border border-emerald-500/30">
+        <div className="text-center max-w-3xl mx-auto mb-12 space-y-4">
+          <span className="inline-block mb-2 text-emerald-400 font-bold tracking-widest text-xs uppercase px-3.5 py-1.5 rounded-full bg-[#161a22] border border-emerald-500/30">
             Precios Transparentes
           </span>
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-white">

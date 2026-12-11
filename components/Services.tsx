@@ -18,7 +18,7 @@ export default function Services() {
       <div className="max-w-7xl mx-auto px-6 relative z-10">
         {/* Encabezado de la sección */}
         <div className="text-center max-w-3xl mx-auto mb-16 space-y-4">
-          <span className="text-emerald-400 font-bold tracking-widest text-xs uppercase px-3.5 py-1.5 rounded-full bg-[#161a22] border border-emerald-500/30">
+          <span className="inline-block mb-2 text-emerald-400 font-bold tracking-widest text-xs uppercase px-3.5 py-1.5 rounded-full bg-[#161a22] border border-emerald-500/30">
             Ingeniería Operativa
           </span>
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-white">
