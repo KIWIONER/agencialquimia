@@ -14,7 +14,7 @@
  * ==============================================================================
  */
 
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Space_Grotesk, Inter } from 'next/font/google';
 import JsonLd from '@/components/JsonLd';
 import { constructMetadata } from '@/lib/metadata';
@@ -38,6 +38,14 @@ const inter = Inter({
 
 /** Definición de metadatos globales del sitio */
 export const metadata: Metadata = constructMetadata();
+
+/** Viewport optimizado para integración nativa con teclado móvil (Android/iOS) */
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  interactiveWidget: 'resizes-content',
+};
 
 export default function RootLayout({
   children,

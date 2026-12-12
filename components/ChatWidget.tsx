@@ -104,9 +104,14 @@ export default function ChatWidget() {
     if (!isOpen || typeof window === 'undefined') return;
 
     const isMobile = window.innerWidth < 640;
-    const prevOverflow = document.body.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverscroll = document.body.style.overscrollBehavior;
+
     if (isMobile) {
+      document.documentElement.style.overflow = 'hidden';
       document.body.style.overflow = 'hidden';
+      document.body.style.overscrollBehavior = 'none';
     }
 
     const syncViewport = () => {
@@ -117,8 +122,8 @@ export default function ChatWidget() {
       const vv = window.visualViewport;
       if (vv) {
         setMobileViewportStyle({
-          height: `${Math.round(vv.height)}px`,
-          top: `${Math.round(vv.offsetTop)}px`,
+          height: `${Math.ceil(vv.height)}px`,
+          top: `${Math.floor(vv.offsetTop)}px`,
         });
       } else {
         setMobileViewportStyle({ height: `${window.innerHeight}px`, top: '0px' });
@@ -126,17 +131,27 @@ export default function ChatWidget() {
       requestAnimationFrame(() => scrollToBottom());
     };
 
+    const handleFocusIn = () => {
+      syncViewport();
+      setTimeout(syncViewport, 100);
+      setTimeout(syncViewport, 300);
+    };
+
     syncViewport();
     const vv = window.visualViewport;
     vv?.addEventListener('resize', syncViewport);
     vv?.addEventListener('scroll', syncViewport);
     window.addEventListener('resize', syncViewport);
+    window.addEventListener('focusin', handleFocusIn);
 
     return () => {
-      document.body.style.overflow = prevOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+      document.body.style.overscrollBehavior = prevBodyOverscroll;
       vv?.removeEventListener('resize', syncViewport);
       vv?.removeEventListener('scroll', syncViewport);
       window.removeEventListener('resize', syncViewport);
+      window.removeEventListener('focusin', handleFocusIn);
     };
   }, [isOpen]);
 
@@ -291,6 +306,14 @@ export default function ChatWidget() {
         )}
       </button>
 
+      {/* Fondo sólido opaco en móvil para evitar ver la web o scroll trasero */}
+      {isOpen && (
+        <div
+          aria-hidden="true"
+          className="sm:hidden fixed inset-0 z-40 bg-emerald-950 touch-none"
+        />
+      )}
+
       {/* Ventana Modal del Chat Conversacional (Full-screen estilo WhatsApp en móvil, flotante en desktop) */}
       {isOpen && (
         <div
@@ -337,7 +360,7 @@ export default function ChatWidget() {
 
           {/* Historial de Mensajes con Región Viva ARIA (aria-live="polite") */}
           <div
-            className="flex-1 p-4 overflow-y-auto space-y-4 text-sm"
+            className="flex-1 p-4 overflow-y-auto overscroll-contain space-y-4 text-sm"
             aria-live="polite"
             aria-atomic="false"
           >
