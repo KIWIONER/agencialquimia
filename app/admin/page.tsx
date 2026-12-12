@@ -33,6 +33,8 @@ import {
   Lock,
   LogOut,
   Briefcase,
+  Menu,
+  X,
   MapPin,
   Terminal,
 } from 'lucide-react';
@@ -93,6 +95,7 @@ export default function AdminDashboardPage() {
   const [activeClientsCount, setActiveClientsCount] = useState(0);
   const [appointmentsCount, setAppointmentsCount] = useState(0);
   const [activeTab, setActiveTab] = useState<AdminTab>('dashboard');
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
   const refreshAdminOverview = useCallback(async () => {
     const [leadsRes, clientsRes, apptsRes] = await Promise.all([
@@ -284,22 +287,36 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col md:flex-row font-sans">
-      {/* Sidebar Lateral de Navegación del Panel Admin */}
-      <aside className="w-full md:w-64 bg-slate-900 border-b md:border-b-0 md:border-r border-slate-800 p-6 flex flex-col justify-between shrink-0">
-        <div className="space-y-8">
-          <div className="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
-            <Shield className="w-7 h-7 text-emerald-500" />
-            <span>
-              Agenci<span className="text-emerald-500">Alquimia</span>
-            </span>
+      {/* Sidebar Lateral de Navegación del Panel Admin (colapsable en móvil) */}
+      <aside className="w-full md:w-64 bg-slate-900 border-b md:border-b-0 md:border-r border-slate-800 p-4 sm:p-6 flex flex-col justify-between shrink-0">
+        <div className="space-y-4 md:space-y-8">
+          <div className="flex items-center justify-between gap-3">
+            <div className="text-xl sm:text-2xl font-bold tracking-tight text-white flex items-center gap-2">
+              <Shield className="w-6 h-6 sm:w-7 sm:h-7 text-emerald-500" />
+              <span>
+                Agenci<span className="text-emerald-500">Alquimia</span>
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsMobileNavOpen((prev) => !prev)}
+              className="md:hidden p-2 rounded-xl bg-slate-800/80 text-slate-200 hover:bg-slate-700 border border-slate-700 cursor-pointer"
+              aria-label={isMobileNavOpen ? 'Cerrar menú administrativo' : 'Abrir menú administrativo'}
+              aria-expanded={isMobileNavOpen}
+            >
+              {isMobileNavOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
           </div>
 
-          <nav className="space-y-1.5">
+          <nav className={`${isMobileNavOpen ? 'block' : 'hidden'} md:block space-y-1.5`}>
             {navItems.map((item) => (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setActiveTab(item.id)}
+                onClick={() => {
+                  setActiveTab(item.id);
+                  setIsMobileNavOpen(false);
+                }}
                 className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-colors cursor-pointer ${
                   activeTab === item.id
                     ? 'bg-emerald-600/20 text-emerald-400 border border-emerald-500/30'
@@ -313,7 +330,11 @@ export default function AdminDashboardPage() {
           </nav>
         </div>
 
-        <div className="pt-6 mt-6 border-t border-slate-800 space-y-3 text-xs text-slate-400">
+        <div
+          className={`${
+            isMobileNavOpen ? 'block' : 'hidden'
+          } md:block pt-4 md:pt-6 mt-4 md:mt-6 border-t border-slate-800 space-y-3 text-xs text-slate-400`}
+        >
           <div>
             <p className="font-semibold text-slate-200">Admin Alquimia</p>
             <p className="text-[11px] text-slate-500">Santiago de Compostela</p>
@@ -330,15 +351,15 @@ export default function AdminDashboardPage() {
       </aside>
 
       {/* Área de Contenido Principal */}
-      <main className="flex-1 p-6 md:p-8 overflow-y-auto space-y-8">
-        <header className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-slate-800">
+      <main className="flex-1 p-4 sm:p-6 md:p-8 overflow-y-auto space-y-6 sm:space-y-8">
+        <header className="flex flex-wrap items-center justify-between gap-4 pb-5 sm:pb-6 border-b border-slate-800">
           <div>
-            <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white">
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight text-white">
               {TAB_TITLES[activeTab].title}
             </h1>
-            <p className="text-slate-400 text-sm mt-1">{TAB_TITLES[activeTab].subtitle}</p>
+            <p className="text-slate-400 text-xs sm:text-sm mt-1">{TAB_TITLES[activeTab].subtitle}</p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <Link
               href="/"
               className="px-4 py-2 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-emerald-500/50 text-slate-200 hover:text-emerald-300 text-xs font-semibold flex items-center gap-2 transition-colors no-underline"

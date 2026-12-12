@@ -482,18 +482,18 @@ export default function CalendarView() {
             </div>
           </div>
 
-          <div className="grid grid-cols-7 gap-2 text-center text-xs font-bold text-slate-400 uppercase tracking-wider">
+          <div className="grid grid-cols-7 gap-1 sm:gap-2 text-center text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider">
             {WEEKDAYS.map((day) => (
-              <div key={day} className="py-2">
+              <div key={day} className="py-1.5 sm:py-2">
                 {day}
               </div>
             ))}
           </div>
 
-          <div className="grid grid-cols-7 gap-2">
+          <div className="grid grid-cols-7 gap-1 sm:gap-2">
             {calendarCells.map((day, idx) => {
               if (!day) {
-                return <div key={`empty-${idx}`} className="h-20 rounded-xl bg-slate-950/30" />;
+                return <div key={`empty-${idx}`} className="h-14 sm:h-20 rounded-xl bg-slate-950/30" />;
               }
 
               const iso = toIsoDate(monthRange.year, monthRange.month, day);
@@ -512,7 +512,7 @@ export default function CalendarView() {
                     setSelectedDate(iso);
                     setShowNewForm(false);
                   }}
-                  className={`h-20 p-2 rounded-xl border text-left flex flex-col justify-between transition-all cursor-pointer ${
+                  className={`h-14 sm:h-20 p-1 sm:p-2 rounded-xl border text-left flex flex-col justify-between transition-all cursor-pointer ${
                     isSelected
                       ? 'bg-emerald-500/15 border-emerald-500/50 ring-1 ring-inset ring-emerald-400/30'
                       : isBlocked

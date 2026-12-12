@@ -24,9 +24,15 @@
   --accent-glow: #34d399;
 }
 
-/* Tamaño base +2px (18px en lugar de 16px) para mejorar legibilidad global en rem */
+/* Tamaño base 16px en móvil y 18px (+2px) desde tablet/desktop */
 html {
-  font-size: 18px;
+  font-size: 16px;
+}
+
+@media (min-width: 640px) {
+  html {
+    font-size: 18px;
+  }
 }
 
 /* Estilos base del cuerpo en fondo Negro-Grisáceo con fallback del sistema WPO */

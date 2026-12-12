@@ -34,7 +34,7 @@ export default function HomePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0b0d10] text-gray-100 flex flex-col font-sans">
+    <div className="min-h-screen bg-[#0b0d10] text-gray-100 flex flex-col font-sans overflow-x-clip">
       {/* Barra de navegación superior fija */}
       <Navbar onOpenChat={handleOpenChat} />
 

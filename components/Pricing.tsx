@@ -32,7 +32,7 @@ export default function Pricing() {
         </div>
 
         {/* Grid comparativo en Fondo Negro-Grisáceo */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-8 mb-12">
           {/* Nivel 1: Plan Esencial */}
           <div className="p-8 rounded-3xl glass-card-dark flex flex-col justify-between hover:border-emerald-500/40 transition-all duration-300">
             <div>

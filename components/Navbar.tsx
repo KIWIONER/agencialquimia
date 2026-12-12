@@ -34,14 +34,14 @@ export default function Navbar({ onOpenChat }: NavbarProps) {
 
   return (
     <nav
-      className="fixed top-0 left-0 w-full z-50 glass-nav transition-all duration-300 px-6 py-4"
+      className="fixed top-0 left-0 w-full z-50 glass-nav transition-all duration-300 px-4 sm:px-6 py-3.5 sm:py-4"
       aria-label="Navegación principal"
     >
       <div className="max-w-7xl mx-auto flex items-center justify-between">
         {/* Logo corporativo de AgenciAlquimia en modo oscuro */}
         <Link
           href="/"
-          className="text-2xl font-bold tracking-tight text-white flex items-center gap-2.5 no-underline"
+          className="text-xl sm:text-2xl font-bold tracking-tight text-white flex items-center gap-2 sm:gap-2.5 no-underline"
         >
           <Image
             src="/assets/images/logo-opt.png"

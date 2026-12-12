@@ -76,6 +76,11 @@ export default function ChatWidget() {
   };
   // URL de fallback enviada por la API en caso de error
   const [fallbackUrl, setFallbackUrl] = useState<string | null>(null);
+  // Ajuste dinámico estilo WhatsApp para teclado virtual en móvil (iOS/Android)
+  const [mobileViewportStyle, setMobileViewportStyle] = useState<{
+    height?: string;
+    top?: string;
+  }>({});
 
   // Referencias DOM para autoscroll y restauración de foco accesible
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -93,6 +98,47 @@ export default function ChatWidget() {
       inputRef.current?.focus();
     }
   }, [messages, isOpen]);
+
+  // Adaptación al teclado virtual en móviles (<640px) usando visualViewport
+  useEffect(() => {
+    if (!isOpen || typeof window === 'undefined') return;
+
+    const isMobile = window.innerWidth < 640;
+    const prevOverflow = document.body.style.overflow;
+    if (isMobile) {
+      document.body.style.overflow = 'hidden';
+    }
+
+    const syncViewport = () => {
+      if (window.innerWidth >= 640) {
+        setMobileViewportStyle({});
+        return;
+      }
+      const vv = window.visualViewport;
+      if (vv) {
+        setMobileViewportStyle({
+          height: `${Math.round(vv.height)}px`,
+          top: `${Math.round(vv.offsetTop)}px`,
+        });
+      } else {
+        setMobileViewportStyle({ height: `${window.innerHeight}px`, top: '0px' });
+      }
+      requestAnimationFrame(() => scrollToBottom());
+    };
+
+    syncViewport();
+    const vv = window.visualViewport;
+    vv?.addEventListener('resize', syncViewport);
+    vv?.addEventListener('scroll', syncViewport);
+    window.addEventListener('resize', syncViewport);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      vv?.removeEventListener('resize', syncViewport);
+      vv?.removeEventListener('scroll', syncViewport);
+      window.removeEventListener('resize', syncViewport);
+    };
+  }, [isOpen]);
 
   // Consultar si el chat está habilitado desde /api/chat/status
   useEffect(() => {
@@ -217,7 +263,9 @@ export default function ChatWidget() {
           if (chatEnabled) setIsOpen((prev) => !prev);
         }}
         title={chatEnabled ? 'Abrir chat de asistente IA 24/7' : maintenanceMessage}
-        className={`fixed bottom-6 right-6 z-50 p-4 rounded-full border-2 shadow-2xl flex items-center justify-center transition-all duration-300 focus:outline-none ${
+        className={`fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-50 p-4 rounded-full border-2 shadow-2xl items-center justify-center transition-all duration-300 focus:outline-none ${
+          isOpen ? 'hidden sm:flex' : 'flex'
+        } ${
           chatEnabled
             ? 'bg-emerald-950 hover:bg-emerald-900 text-emerald-400 border-emerald-500 hover:scale-105 cursor-pointer'
             : 'bg-slate-900/90 text-slate-400 border-slate-700 opacity-75 cursor-not-allowed'
@@ -243,15 +291,16 @@ export default function ChatWidget() {
         )}
       </button>
 
-      {/* Ventana Modal del Chat Conversacional */}
+      {/* Ventana Modal del Chat Conversacional (Full-screen estilo WhatsApp en móvil, flotante en desktop) */}
       {isOpen && (
         <div
-          className="fixed bottom-24 right-4 sm:right-6 w-[calc(100vw-2rem)] sm:w-[400px] h-[540px] max-h-[80vh] z-50 bg-emerald-950 border border-emerald-500/30 rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95"
+          style={mobileViewportStyle}
+          className="fixed inset-x-0 top-0 h-[100dvh] sm:inset-auto sm:bottom-24 sm:right-6 w-full sm:w-[400px] sm:h-[540px] sm:max-h-[80vh] z-50 bg-emerald-950 sm:border sm:border-emerald-500/30 rounded-none sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-in fade-in sm:zoom-in-95"
           role="dialog"
           aria-label="Ventana de Chat de IA"
         >
           {/* Cabecera de la Ventana del Chat */}
-          <div className="p-4 bg-emerald-900/60 border-b border-emerald-500/20 flex items-center justify-between text-white">
+          <div className="shrink-0 px-4 py-3.5 sm:p-4 bg-emerald-900/80 border-b border-emerald-500/20 flex items-center justify-between text-white pt-[max(0.875rem,env(safe-area-inset-top))]">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
                 <Bot className="w-6 h-6" />
@@ -361,25 +410,26 @@ export default function ChatWidget() {
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Formulario de Entrada de Texto */}
+          {/* Formulario de Entrada de Texto estilo WhatsApp */}
           <form
             onSubmit={handleSendMessage}
-            className="p-3 bg-emerald-900/40 border-t border-emerald-500/20 flex items-center gap-2"
+            className="shrink-0 px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-3 bg-emerald-900/50 border-t border-emerald-500/20 flex items-center gap-2"
           >
             <input
               ref={inputRef}
               type="text"
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
+              onFocus={() => setTimeout(scrollToBottom, 180)}
               placeholder="Escribe tu consulta..."
               maxLength={800}
-              className="flex-1 px-4 py-2.5 rounded-xl bg-emerald-950 border border-emerald-500/30 text-white placeholder-emerald-400/50 text-sm focus:outline-none focus:border-emerald-400"
+              className="flex-1 px-4 py-2.5 rounded-full bg-emerald-950 border border-emerald-500/30 text-white placeholder-emerald-400/50 text-base sm:text-sm focus:outline-none focus:border-emerald-400"
               disabled={isTyping}
             />
             <button
               type="submit"
               disabled={!inputValue.trim() || isTyping}
-              className="p-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-emerald-950 font-bold transition-all cursor-pointer"
+              className="p-3 sm:p-2.5 rounded-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-emerald-950 font-bold transition-all cursor-pointer shrink-0"
               aria-label="Enviar mensaje"
             >
               <Send className="w-4 h-4" />

@@ -19,7 +19,7 @@ export default function Hero() {
   return (
     <header
       id="hero"
-      className="relative min-h-screen flex flex-col items-center justify-center overflow-hidden px-6 pt-28 pb-16 bg-[#0b0d10]"
+      className="relative min-h-screen flex flex-col items-center justify-center overflow-hidden px-4 sm:px-6 pt-28 pb-16 bg-[#0b0d10]"
     >
       {/* Resplandor ambiental de fondo (Glow) */}
       <div className="absolute inset-0 z-0 hero-glow pointer-events-none" />
@@ -76,28 +76,28 @@ export default function Hero() {
         </div>
 
         {/* Grid HUD de Métricas en Cristal Negro-Grisáceo */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mt-12 pt-8 border-t border-white/10 w-full max-w-4xl">
-          <div className="flex flex-col items-center gap-1 p-4 rounded-2xl glass-card-dark">
-            <span className="text-emerald-400 text-3xl font-extrabold">98%</span>
-            <span className="text-gray-400 text-xs uppercase tracking-widest font-bold">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6 mt-10 sm:mt-12 pt-8 border-t border-white/10 w-full max-w-4xl">
+          <div className="flex flex-col items-center gap-1 p-3 sm:p-4 rounded-2xl glass-card-dark">
+            <span className="text-emerald-400 text-2xl sm:text-3xl font-extrabold">98%</span>
+            <span className="text-gray-400 text-[11px] sm:text-xs uppercase tracking-wider sm:tracking-widest font-bold">
               Precisión IA
             </span>
           </div>
-          <div className="flex flex-col items-center gap-1 p-4 rounded-2xl glass-card-dark">
-            <span className="text-emerald-400 text-3xl font-extrabold">24/7</span>
-            <span className="text-gray-400 text-xs uppercase tracking-widest font-bold">
+          <div className="flex flex-col items-center gap-1 p-3 sm:p-4 rounded-2xl glass-card-dark">
+            <span className="text-emerald-400 text-2xl sm:text-3xl font-extrabold">24/7</span>
+            <span className="text-gray-400 text-[11px] sm:text-xs uppercase tracking-wider sm:tracking-widest font-bold">
               Disponibilidad
             </span>
           </div>
-          <div className="flex flex-col items-center gap-1 p-4 rounded-2xl glass-card-dark">
-            <span className="text-emerald-400 text-3xl font-extrabold">WhatsApp</span>
-            <span className="text-gray-400 text-xs uppercase tracking-widest font-bold">
+          <div className="flex flex-col items-center gap-1 p-3 sm:p-4 rounded-2xl glass-card-dark">
+            <span className="text-emerald-400 text-xl sm:text-3xl font-extrabold">WhatsApp</span>
+            <span className="text-gray-400 text-[11px] sm:text-xs uppercase tracking-wider sm:tracking-widest font-bold">
               Integración
             </span>
           </div>
-          <div className="flex flex-col items-center gap-1 p-4 rounded-2xl glass-card-dark">
-            <span className="text-emerald-400 text-3xl font-extrabold">Zero</span>
-            <span className="text-gray-400 text-xs uppercase tracking-widest font-bold">
+          <div className="flex flex-col items-center gap-1 p-3 sm:p-4 rounded-2xl glass-card-dark">
+            <span className="text-emerald-400 text-2xl sm:text-3xl font-extrabold">Zero</span>
+            <span className="text-gray-400 text-[11px] sm:text-xs uppercase tracking-wider sm:tracking-widest font-bold">
               Latencia
             </span>
           </div>
