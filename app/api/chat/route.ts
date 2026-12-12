@@ -50,6 +50,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (message.trim().length > 800) {
+      return NextResponse.json<ChatResponseData>(
+        {
+          response: 'Tu mensaje es demasiado largo (máximo 800 caracteres). Resúmelo en una frase corta.',
+          error: 'MESSAGE_TOO_LONG',
+        },
+        { status: 400 }
+      );
+    }
+
     const effectiveSessionId = sessionId || `web_${Date.now()}`;
     const reply = await handleIncomingMessage({
       channel: 'web',

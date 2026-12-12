@@ -64,6 +64,7 @@ export async function generateEmbedding(text: string): Promise<number[] | null> 
           model: embeddingModel,
           input: text,
         }),
+        signal: AbortSignal.timeout(4000),
       });
       if (!res.ok) return null;
       const data = await res.json();
@@ -107,6 +108,127 @@ export async function generateEmbedding(text: string): Promise<number[] | null> 
   } catch (error: unknown) {
     console.warn('[Qdrant Embedding Warning]:', error instanceof Error ? error.message : error);
     return null;
+  }
+}
+
+const SPANISH_STOPWORDS = new Set([
+  'que', 'como', 'cual', 'cuales', 'donde', 'cuando', 'quien', 'para', 'por',
+  'con', 'sin', 'sobre', 'entre', 'hacia', 'desde', 'hasta', 'una', 'uno',
+  'unos', 'unas', 'los', 'las', 'del', 'al', 'este', 'esta', 'estos', 'estas',
+  'eso', 'esa', 'esos', 'esas', 'teneis', 'tienen', 'tiene', 'hacer', 'haceis',
+  'hola', 'buenas', 'quiero', 'quisiera', 'puedo', 'puede', 'pueden', 'sobre',
+  'mas', 'muy', 'todo', 'toda', 'todos', 'todas', 'hay', 'son', 'soy', 'esta',
+]);
+
+export function normalizeSearchText(text: string): string {
+  return text
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+const KEYWORD_SYNONYMS: Record<string, string[]> = {
+  cuesta: ['precios', 'presupuesto'],
+  coste: ['precios', 'presupuesto'],
+  costo: ['precios', 'presupuesto'],
+  cuanto: ['precios', 'presupuesto'],
+  tarifa: ['precios', 'presupuesto'],
+  tarifas: ['precios', 'presupuesto'],
+  cobrais: ['precios', 'presupuesto'],
+  vale: ['precios', 'presupuesto'],
+  precio: ['precios', 'presupuesto'],
+  ubicación: ['santiago', 'galicia'],
+  ubicacion: ['santiago', 'galicia'],
+  donde: ['santiago', 'galicia'],
+};
+
+export function extractSearchTokens(query: string): string[] {
+  const normalized = normalizeSearchText(query);
+  if (!normalized) return [];
+  const baseTokens = normalized
+    .split(' ')
+    .filter((token) => token.length >= 3 && !SPANISH_STOPWORDS.has(token));
+
+  const expanded: string[] = [];
+  for (const token of baseTokens) {
+    expanded.push(token);
+    const syns = KEYWORD_SYNONYMS[token];
+    if (syns) expanded.push(...syns);
+  }
+  return Array.from(new Set(expanded));
+}
+
+export function scoreChunkByKeywords(
+  chunk: KnowledgeChunk,
+  tokens: string[],
+  normalizedQuery: string
+): number {
+  if (tokens.length === 0 && !normalizedQuery) return 0;
+
+  const title = normalizeSearchText(chunk.title);
+  const category = normalizeSearchText(chunk.category);
+  const content = normalizeSearchText(chunk.content);
+
+  let score = 0;
+  for (const token of tokens) {
+    if (title.includes(token)) score += 3;
+    if (category.includes(token)) score += 2;
+    if (content.includes(token)) score += 1;
+  }
+
+  if (normalizedQuery.length >= 5 && content.includes(normalizedQuery)) {
+    score += 4;
+  }
+
+  return score;
+}
+
+/**
+ * Búsqueda léxica en Qdrant Cloud (sin necesidad de GPU/embeddings).
+ * Sirve como respaldo 24/7 cuando Ollama está apagado o no responde.
+ */
+export async function searchKnowledgeByKeywords(
+  query: string,
+  limit = 3
+): Promise<KnowledgeChunk[]> {
+  if (!isQdrantConfigured()) return [];
+
+  const normalizedQuery = normalizeSearchText(query);
+  const tokens = extractSearchTokens(query);
+  if (tokens.length === 0 && normalizedQuery.length < 3) return [];
+
+  try {
+    const client = getQdrantClient();
+    const response = await client.scroll(COLLECTION_NAME, {
+      limit: 100,
+      with_payload: true,
+      with_vector: false,
+    });
+
+    const scored = (response.points ?? [])
+      .filter((r) => r.payload && typeof r.payload.content === 'string')
+      .map((r) => {
+        const chunk: KnowledgeChunk = {
+          id: String(r.id),
+          title: String(r.payload?.title ?? ''),
+          category: String(r.payload?.category ?? 'general'),
+          content: String(r.payload?.content ?? ''),
+        };
+        return {
+          chunk,
+          score: scoreChunkByKeywords(chunk, tokens, normalizedQuery),
+        };
+      })
+      .filter((item) => item.score > 0)
+      .sort((a, b) => b.score - a.score);
+
+    return scored.slice(0, limit).map((item) => item.chunk);
+  } catch (error: unknown) {
+    console.warn('[Qdrant Keyword Search Warning]:', error instanceof Error ? error.message : error);
+    return [];
   }
 }
 

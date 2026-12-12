@@ -25,7 +25,12 @@ import {
 } from '@/lib/calendar/availability';
 import { createConsultancyBooking, markAppointmentNotifications } from '@/lib/calendar/bookings';
 import { formatSpanishDate, normalizePhoneNumber, sendBookingConfirmations } from '@/lib/whatsapp';
-import { answerBusinessQuestion } from '@/lib/knowledge/agencialquimia';
+import {
+  answerBusinessQuestionWithMeta,
+  answerQuickButtonDeterministically,
+  KnowledgeAnswerMode,
+} from '@/lib/knowledge/agencialquimia';
+import { recordTelemetry } from '@/lib/telemetry/logger';
 import {
   ChatChannel,
   ConversationSession,
@@ -45,6 +50,17 @@ export interface OrchestratorReply {
   text: string;
   state: ConversationState;
   quickReplies?: QuickReply[];
+  answerMode?: KnowledgeAnswerMode;
+}
+
+function isMidFlowQuestion(text: string): boolean {
+  const lower = text.toLowerCase();
+  return (
+    text.includes('?') ||
+    /\b(precio|cuesta|coste|tarifa|presupuesto|servicio|servicios|demo|demos|donde|horario|como funciona|cómo funciona)\b/i.test(
+      lower
+    )
+  );
 }
 
 async function loadSession(
@@ -270,15 +286,32 @@ export async function handleIncomingMessage(
       };
     }
 
-    // Consulta general sobre AgenciAlquimia
-    const answer = await answerBusinessQuestion(message, session.history);
-    appendHistory('assistant', answer);
+    // Botones rápidos informativos -> respuesta determinista instantánea;
+    // Conversación libre -> LLM natural (con Modo Guardia Qdrant si el PC está apagado)
+    const quickAnswer = answerQuickButtonDeterministically(message);
+    const answerResult =
+      quickAnswer ?? (await answerBusinessQuestionWithMeta(message, session.history));
+    appendHistory('assistant', answerResult.text);
     await saveSession(session);
 
+    if (!quickAnswer && answerResult.mode !== 'llm') {
+      await recordTelemetry({
+        level: 'warn',
+        source: 'chat',
+        event: 'chat_guard_mode',
+        message: `Web-Chat atendido en modo ${answerResult.mode}${answerResult.matchedTitle ? ` (${answerResult.matchedTitle})` : ''}.`,
+      }).catch(() => {});
+    }
+
     return {
-      text: answer,
+      text: answerResult.text,
       state: session.state,
-      quickReplies: [{ label: '📅 Reservar consultoría', value: 'Quiero reservar una consultoría' }],
+      answerMode: answerResult.mode,
+      quickReplies: [
+        { label: '📅 Reservar consultoría', value: 'Quiero reservar una consultoría' },
+        { label: '⚙️ Servicios', value: '¿Qué servicios ofrecéis?' },
+        { label: '🚀 Demos', value: '¿Qué demos tenéis?' },
+      ],
     };
   }
 
@@ -286,6 +319,22 @@ export async function handleIncomingMessage(
   if (session.state === 'selecting_date') {
     const pickedDate = extractDateFromText(message);
     if (!pickedDate) {
+      if (isMidFlowQuestion(message)) {
+        const sideAnswer = await answerBusinessQuestionWithMeta(message, session.history, {
+          includeBookingCta: false,
+        });
+        const availableDates = await getAvailableDates(7);
+        const topDates = availableDates.slice(0, 4);
+        const replyText = `${sideAnswer.text}\n\nSeguimos con tu reserva cuando quieras: elige un día o escribe "cancelar".`;
+        appendHistory('assistant', replyText);
+        await saveSession(session);
+        return {
+          text: replyText,
+          state: session.state,
+          answerMode: sideAnswer.mode,
+          quickReplies: topDates.map((d) => ({ label: d.label, value: d.date })),
+        };
+      }
       const availableDates = await getAvailableDates(7);
       const topDates = availableDates.slice(0, 4);
       const replyText =

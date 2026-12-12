@@ -149,7 +149,7 @@ export default function SystemSettingsView() {
       </section>
 
       {/* Interruptor Maestro del Chat Web */}
-      {settings && (
+      {settings ? (
         <section className="p-6 rounded-2xl bg-slate-900 border border-white/10 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1">
@@ -195,6 +195,12 @@ export default function SystemSettingsView() {
               Guardar Mensaje
             </button>
           </div>
+        </section>
+      ) : (
+        <section className="p-6 rounded-2xl bg-slate-900 border border-amber-500/30 text-amber-200 text-xs flex items-center justify-between gap-4">
+          <span>
+            No se pudo cargar el interruptor del Chat Web porque falló la conexión con la base de datos. Revisa el estado de MongoDB Atlas arriba y pulsa &quot;Comprobar Salud&quot;.
+          </span>
         </section>
       )}
     </div>

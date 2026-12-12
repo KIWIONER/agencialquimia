@@ -43,7 +43,7 @@ async function ensureIndexes(db: Db): Promise<void> {
       {
         name: 'idx_unique_active_slot',
         unique: true,
-        partialFilterExpression: { status: { $ne: 'cancelled' } },
+        partialFilterExpression: { status: { $in: ['confirmed', 'completed', 'no_show'] } },
       }
     ),
     db.collection('blocked_dates').createIndex(

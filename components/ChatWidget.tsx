@@ -19,7 +19,7 @@
  */
 
 import { useState, useEffect, useRef, FormEvent } from 'react';
-import { Bot, X, Send, MessageCircle, AlertTriangle, RefreshCw, Lock } from 'lucide-react';
+import { Bot, X, Send, MessageCircle, AlertTriangle, RefreshCw, Lock, RotateCcw } from 'lucide-react';
 import { ChatMessage, ChatResponseData } from '@/types/chat';
 
 function createMsgId(prefix: string): string {
@@ -28,6 +28,25 @@ function createMsgId(prefix: string): string {
 
 function getCurrentTimeLabel(): string {
   return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function createSessionId(): string {
+  return `session_${Date.now()}`;
+}
+
+function createWelcomeMessage(): ChatMessage {
+  return {
+    id: 'init-1',
+    sender: 'bot',
+    text: '¡Hola! Soy el agente comercial de AgenciAlquimia 🚀 ¿En qué puedo ayudarte a automatizar en tu negocio hoy?',
+    timestamp: getCurrentTimeLabel(),
+    quickReplies: [
+      { label: '⚙️ Servicios', value: '¿Qué servicios ofrecéis?' },
+      { label: '💶 Precios', value: '¿Cuánto cuesta una automatización?' },
+      { label: '🚀 Demos', value: '¿Qué demos tenéis?' },
+      { label: '📅 Reservar cita', value: 'Quiero reservar una consultoría' },
+    ],
+  };
 }
 
 export default function ChatWidget() {
@@ -39,21 +58,22 @@ export default function ChatWidget() {
   // Estado de visibilidad de la ventana del chat
   const [isOpen, setIsOpen] = useState(false);
   // Historial de mensajes en sesión
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: 'init-1',
-      sender: 'bot',
-      text: '¡Hola! Soy el agente comercial de AgenciAlquimia 🚀 ¿En qué puedo ayudarte a automatizar en tu negocio hoy?',
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    },
-  ]);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => [createWelcomeMessage()]);
 
   // Estado del campo de entrada de texto
   const [inputValue, setInputValue] = useState('');
   // Indicador de estado de escritura/procesamiento del bot
   const [isTyping, setIsTyping] = useState(false);
   // Identificador de sesión único
-  const [sessionId] = useState(() => `session_${Date.now()}`);
+  const [sessionId, setSessionId] = useState(createSessionId);
+
+  const handleResetChat = () => {
+    setMessages([createWelcomeMessage()]);
+    setSessionId(createSessionId());
+    setFallbackUrl(null);
+    setInputValue('');
+    inputRef.current?.focus();
+  };
   // URL de fallback enviada por la API en caso de error
   const [fallbackUrl, setFallbackUrl] = useState<string | null>(null);
 
@@ -244,14 +264,26 @@ export default function ChatWidget() {
                 </span>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setIsOpen(false)}
-              className="p-1.5 rounded-lg text-emerald-300 hover:bg-emerald-800/50 transition-colors"
-              aria-label="Cerrar ventana de chat"
-            >
-              <X className="w-5 h-5" />
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={handleResetChat}
+                disabled={isTyping}
+                title="Nueva conversación"
+                className="p-1.5 rounded-lg text-emerald-300 hover:bg-emerald-800/50 transition-colors cursor-pointer disabled:opacity-40"
+                aria-label="Reiniciar conversación"
+              >
+                <RotateCcw className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                className="p-1.5 rounded-lg text-emerald-300 hover:bg-emerald-800/50 transition-colors cursor-pointer"
+                aria-label="Cerrar ventana de chat"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
           </div>
 
           {/* Historial de Mensajes con Región Viva ARIA (aria-live="polite") */}
@@ -340,6 +372,7 @@ export default function ChatWidget() {
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
               placeholder="Escribe tu consulta..."
+              maxLength={800}
               className="flex-1 px-4 py-2.5 rounded-xl bg-emerald-950 border border-emerald-500/30 text-white placeholder-emerald-400/50 text-sm focus:outline-none focus:border-emerald-400"
               disabled={isTyping}
             />
