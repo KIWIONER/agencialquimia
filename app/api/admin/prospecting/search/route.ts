@@ -13,6 +13,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { isAdminAuthorized } from '@/lib/auth/admin';
+import { buildOllamaHeaders } from '@/lib/llm/headers';
 import { recordTelemetry } from '@/lib/telemetry/logger';
 import { ProspectBusiness, ProspectSector } from '@/types/admin';
 
@@ -135,8 +136,7 @@ async function interpretPromptWithLlm(
     });
 
     try {
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+      const headers = buildOllamaHeaders(apiKey);
 
       const res = await fetch(`${baseUrl}/v1/chat/completions`, {
         method: 'POST',

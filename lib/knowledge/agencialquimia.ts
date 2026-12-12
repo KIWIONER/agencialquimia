@@ -11,6 +11,7 @@
  */
 
 import { SessionHistoryItem } from '@/types/appointment';
+import { buildOllamaHeaders } from '@/lib/llm/headers';
 import {
   extractSearchTokens,
   KnowledgeChunk,
@@ -200,8 +201,13 @@ export async function answerBusinessQuestionWithMeta(
       const model =
         process.env.LLM_MODEL || (provider === 'ollama' ? 'qwen2.5:14b' : 'gpt-4o-mini');
 
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+      const headers =
+        provider === 'ollama'
+          ? buildOllamaHeaders(apiKey)
+          : {
+              'Content-Type': 'application/json',
+              ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
+            };
 
       const messages = [
         { role: 'system', content: systemPrompt },

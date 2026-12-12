@@ -10,6 +10,7 @@
  */
 
 import { QdrantClient } from '@qdrant/js-client-rest';
+import { buildOllamaHeaders } from '@/lib/llm/headers';
 
 const COLLECTION_NAME = process.env.QDRANT_COLLECTION || 'qdrant-agencialquimia';
 
@@ -54,8 +55,7 @@ export async function generateEmbedding(text: string): Promise<number[] | null> 
     if (provider === 'ollama') {
       const baseUrl = (process.env.LLM_BASE_URL || 'http://127.0.0.1:11434').replace(/\/$/, '');
       const embeddingModel = process.env.LLM_EMBEDDING_MODEL || 'nomic-embed-text';
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+      const headers = buildOllamaHeaders(apiKey);
 
       const res = await fetch(`${baseUrl}/v1/embeddings`, {
         method: 'POST',

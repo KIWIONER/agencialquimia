@@ -11,6 +11,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { QdrantClient } from '@qdrant/js-client-rest';
 import { isAdminAuthorized } from '@/lib/auth/admin';
+import { buildOllamaHeaders } from '@/lib/llm/headers';
 import { getMongoDb, isMongoConfigured } from '@/lib/db/mongodb';
 import { isQdrantConfigured } from '@/lib/rag/qdrant';
 
@@ -90,7 +91,10 @@ export async function GET(req: NextRequest) {
     } else {
       const t0 = Date.now();
       try {
-        const res = await fetch(`${baseUrl}/api/tags`, { signal: AbortSignal.timeout(4000) });
+        const res = await fetch(`${baseUrl}/api/tags`, {
+          headers: buildOllamaHeaders(process.env.LLM_API_KEY),
+          signal: AbortSignal.timeout(4000),
+        });
         services.push({
           name: 'LLM (Ollama GPU)',
           ok: res.ok,

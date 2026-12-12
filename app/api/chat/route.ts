@@ -13,6 +13,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ChatRequestPayload, ChatResponseData } from '@/types/chat';
 import { handleIncomingMessage } from '@/lib/agent/orchestrator';
 import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
+import { getSystemSettings } from '@/lib/settings/system';
 import { recordTelemetry } from '@/lib/telemetry/logger';
 
 /** Enlace directo de respaldo hacia WhatsApp en caso de error inesperado del servidor */
@@ -37,6 +38,18 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    const settings = await getSystemSettings();
+    if (!settings.chat_enabled) {
+      return NextResponse.json<ChatResponseData>(
+        {
+          response: settings.maintenance_message || 'Agente IA temporalmente en mantenimiento.',
+          error: 'CHAT_DISABLED',
+          fallbackUrl: WHATSAPP_FALLBACK_URL,
+        },
+        { status: 403 }
+      );
+    }
+
     const body: ChatRequestPayload = await req.json();
     const { message, sessionId } = body;
 

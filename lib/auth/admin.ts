@@ -8,7 +8,16 @@
  * ==============================================================================
  */
 
+import crypto from 'crypto';
 import { NextRequest } from 'next/server';
+
+function safeTokenEquals(provided: string | undefined, expected: string): boolean {
+  if (!provided) return false;
+  const bufA = Buffer.from(provided, 'utf8');
+  const bufB = Buffer.from(expected, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
 
 /**
  * Valida que la petición incluya el `ADMIN_ACCESS_TOKEN` configurado.
@@ -26,8 +35,8 @@ export function isAdminAuthorized(req: NextRequest): boolean {
     return host.startsWith('localhost:') || host.startsWith('127.0.0.1:');
   }
 
-  const headerToken = req.headers.get('x-admin-token');
+  const headerToken = req.headers.get('x-admin-token') || undefined;
   const cookieToken = req.cookies.get('agencialquimia_admin_token')?.value;
 
-  return headerToken === expectedToken || cookieToken === expectedToken;
+  return safeTokenEquals(headerToken, expectedToken) || safeTokenEquals(cookieToken, expectedToken);
 }
