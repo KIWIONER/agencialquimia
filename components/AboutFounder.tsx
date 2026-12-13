@@ -26,32 +26,32 @@ import {
 const BUILT_PLATFORMS = [
   {
     name: 'AgenciAlquimia',
-    role: 'Motor RAG Híbrido & Centralita IA',
-    detail: 'Next.js, Qdrant Cloud, Google Calendar y Webhooks de WhatsApp Business en producción.',
+    role: 'Centralita IA & Reservas 24/7',
+    detail: 'Atención automática de clientes y agendamiento sin intervención humana en web y WhatsApp. Arquitectura en Next.js, Qdrant Cloud, Google Calendar y webhooks firmados en producción.',
     url: 'https://agencialquimia.com',
   },
   {
     name: 'Nexova Solutions',
-    role: 'Multi-Agente & Streaming Real-Time',
-    detail: 'Arquitectura desacoplada (Next.js, FastAPI, Redis, Celery) con LangGraph, RAG en Qdrant, MCP OAuth 2.1 y HITL.',
+    role: 'Operaciones Internas & Soporte L1',
+    detail: 'Automatización de soporte técnico y flujos internos con aprobación humana en decisiones críticas. Arquitectura desacoplada (Next.js, FastAPI, Redis, Celery) con LangGraph, RAG en Qdrant y OAuth 2.1.',
     url: 'https://agencialquimia.com',
   },
   {
     name: 'Alquimia LMS',
-    role: 'RAG Verificable & Cloud AWS',
-    detail: 'Pipeline híbrido en Qdrant con Langfuse Tracing, 38 evals automatizadas (1.00 Context Recall) y AWS (S3, SQS, Lambda).',
+    role: 'Tutorización IA & RAG Verificable',
+    detail: 'Plataforma educativa con respuestas estrictamente basadas en temarios reales y trazabilidad completa. Pipeline híbrido en Qdrant con Langfuse, 38 evals automatizadas (1.00 Context Recall) y AWS (S3, SQS, Lambda).',
     url: 'https://lms.agencialquimia.com/',
   },
   {
     name: 'kinekids.store',
-    role: 'E-Commerce Headless & Dynamic Pricing',
-    detail: 'Motor autónomo en Python/FastAPI, storefront Next.js, Stripe (webhooks idempotentes), Supabase y Docker en Hetzner/Coolify.',
+    role: 'E-Commerce Headless & Margen Dinámico',
+    detail: 'Tienda online autónoma con sincronización de catálogo y ajuste automático de precios y márgenes. Storefront Next.js en Vercel, motor Python/FastAPI, webhooks idempotentes de Stripe y Supabase.',
     url: 'https://kinekids.store/',
   },
   {
     name: 'Frutería Nexus',
-    role: 'Agente Comercial IA & Venta Directa 24/7',
-    detail: 'LangGraph + FastAPI + Qdrant + Stripe idempotente con OAuth 2.1, verificador de precios post-LLM y catálogo conectado a WhatsApp.',
+    role: 'Asistente Comercial & Venta Directa 24/7',
+    detail: 'Consulta de stock, armado de cesta y cobro seguro en tiempo real desde WhatsApp y web. LangGraph + FastAPI + Qdrant + Stripe idempotente con verificación de precios en servidor.',
     url: 'https://fruterianexus.vercel.app/',
   },
 ];
@@ -139,17 +139,81 @@ export default function AboutFounder() {
                 <span>Formación &amp; Certificaciones</span>
               </p>
               <div className="grid grid-cols-1 gap-2.5">
-                <div className="p-3 rounded-xl bg-[#161a22] border border-white/5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-                  <span className="font-semibold text-emerald-400">AI Engineer &amp; Full-Stack Developer</span>
-                  <span className="text-gray-200">Ingeniería de IA &amp; ML · 4Geeks Academy</span>
+                <div className="p-3 rounded-xl bg-[#161a22] border border-white/5 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Image
+                      src="/assets/images/badges/4geeks-ai-engineer.svg"
+                      alt="Escudo 4Geeks Academy AI Engineer"
+                      width={44}
+                      height={48}
+                      className="w-11 h-12 object-contain shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <p className="font-semibold text-emerald-400">
+                        AI Engineer &amp; Full-Stack Developer
+                      </p>
+                      <p className="text-gray-200 text-xs sm:text-sm">
+                        Ingeniería de IA &amp; ML · 4Geeks Academy
+                      </p>
+                    </div>
+                  </div>
                 </div>
-                <div className="p-3 rounded-xl bg-[#161a22] border border-white/5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-                  <span className="font-semibold text-emerald-400">Desarrollo Web</span>
-                  <span className="text-gray-200">Desarrollo Web &amp; JavaScript · Coder House</span>
+                <div className="p-3 rounded-xl bg-[#161a22] border border-white/5 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Image
+                      src="/assets/images/badges/coderhouse-top10.svg"
+                      alt="Escudo Coderhouse Desarrollo Web Top 10"
+                      width={44}
+                      height={48}
+                      className="w-11 h-12 object-contain shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <p className="font-semibold text-emerald-400">
+                        Desarrollo Web (Top 10)
+                      </p>
+                      <p className="text-gray-200 text-xs sm:text-sm">
+                        Desarrollo Web &amp; JavaScript · Coderhouse
+                      </p>
+                    </div>
+                  </div>
                 </div>
-                <div className="p-3 rounded-xl bg-[#161a22] border border-white/5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-                  <span className="font-semibold text-emerald-400">Marketing y Publicidad</span>
-                  <span className="text-gray-200">CFGS Marketing y Publicidad · ILERNA</span>
+                <div className="p-3 rounded-xl bg-[#161a22] border border-white/5 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Image
+                      src="/assets/images/badges/databricks-ai-agent-fundamentals.png"
+                      alt="Escudo Databricks Accredited AI Agent Fundamentals"
+                      width={44}
+                      height={48}
+                      className="w-11 h-12 object-contain shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <p className="font-semibold text-emerald-400">
+                        AI Agent Fundamentals
+                      </p>
+                      <p className="text-gray-200 text-xs sm:text-sm">
+                        Databricks Academy Accredited
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div className="p-3 rounded-xl bg-[#161a22] border border-white/5 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Image
+                      src="/assets/images/badges/ilerna-marketing.svg"
+                      alt="Escudo ILERNA CFGS Marketing y Publicidad"
+                      width={44}
+                      height={48}
+                      className="w-11 h-12 object-contain shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <p className="font-semibold text-emerald-400">
+                        Marketing y Publicidad
+                      </p>
+                      <p className="text-gray-200 text-xs sm:text-sm">
+                        CFGS Marketing y Publicidad · ILERNA
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>

@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 264" fill="none" role="img" aria-label="Escudo ILERNA CFGS Marketing y Publicidad">
+  <defs>
+    <linearGradient id="ilBg" x1="120" y1="8" x2="120" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#171923" />
+      <stop offset="100%" stop-color="#0b0d14" />
+    </linearGradient>
+    <linearGradient id="ilBorder" x1="20" y1="16" x2="220" y2="248" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fb7185" />
+      <stop offset="55%" stop-color="#94a3b8" />
+      <stop offset="100%" stop-color="#f97316" />
+    </linearGradient>
+    <clipPath id="ilClip">
+      <path d="M22 36 C78 10, 162 10, 218 36 L218 188 L120 250 L22 188 Z" />
+    </clipPath>
+  </defs>
+
+  <!-- Outer shield silhouette matching Databricks, 4Geeks & Coderhouse badges -->
+  <path
+    d="M16 32 C76 4, 164 4, 224 32 L224 191 L120 258 L16 191 Z"
+    fill="url(#ilBg)"
+    stroke="url(#ilBorder)"
+    stroke-width="5"
+    stroke-linejoin="round"
+  />
+
+  <g clip-path="url(#ilClip)">
+    <!-- Top ILERNA brand -->
+    <text
+      x="120"
+      y="56"
+      text-anchor="middle"
+      fill="#ffffff"
+      font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+      font-size="20"
+      font-weight="900"
+      letter-spacing="2.2"
+    >ILERNA</text>
+
+    <!-- Coral-orange accent bar -->
+    <rect x="26" y="70" width="188" height="26" rx="6" fill="#f97316" />
+    <text
+      x="120"
+      y="88"
+      text-anchor="middle"
+      fill="#09090b"
+      font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+      font-size="13"
+      font-weight="900"
+      letter-spacing="1.6"
+    >★ CFGS OFICIAL ★</text>
+
+    <!-- Main title -->
+    <text
+      x="120"
+      y="124"
+      text-anchor="middle"
+      fill="#f8fafc"
+      font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+      font-size="16.5"
+      font-weight="800"
+      letter-spacing="0.2"
+    >Marketing y Publicidad</text>
+    <text
+      x="120"
+      y="145"
+      text-anchor="middle"
+      fill="#fdba74"
+      font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+      font-size="11"
+      font-weight="600"
+      letter-spacing="1.1"
+    >ESTRATEGIA · COMUNICACIÓN</text>
+
+    <!-- Lower split geometric motif -->
+    <rect x="22" y="160" width="98" height="92" fill="#1e1b24" />
+    <rect x="120" y="160" width="98" height="92" fill="#1a1620" />
+
+    <!-- Left half: growth bars -->
+    <rect x="48" y="202" width="11" height="16" rx="2" fill="#fb7185" opacity="0.85" />
+    <rect x="65" y="191" width="11" height="27" rx="2" fill="#f97316" opacity="0.9" />
+    <rect x="82" y="178" width="11" height="40" rx="2" fill="#fdba74" opacity="0.95" />
+
+    <!-- Right half: target / bullseye -->
+    <circle cx="164" cy="196" r="20" stroke="#fb7185" stroke-width="3.5" opacity="0.8" />
+    <circle cx="164" cy="196" r="11" stroke="#f97316" stroke-width="3" opacity="0.9" />
+    <circle cx="164" cy="196" r="4" fill="#fdba74" />
+  </g>
+</svg>

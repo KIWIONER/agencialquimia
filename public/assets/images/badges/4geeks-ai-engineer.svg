@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 264" fill="none" role="img" aria-label="Escudo 4Geeks Academy AI Engineer">
+  <defs>
+    <linearGradient id="shieldBg" x1="120" y1="8" x2="120" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#141923" />
+      <stop offset="100%" stop-color="#0b0f17" />
+    </linearGradient>
+    <linearGradient id="shieldBorder" x1="20" y1="16" x2="220" y2="248" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="50%" stop-color="#94a3b8" />
+      <stop offset="100%" stop-color="#10b981" />
+    </linearGradient>
+    <clipPath id="shieldClip">
+      <path d="M22 36 C78 10, 162 10, 218 36 L218 188 L120 250 L22 188 Z" />
+    </clipPath>
+  </defs>
+
+  <!-- Outer shield silhouette matching Databricks badge proportions -->
+  <path
+    d="M16 32 C76 4, 164 4, 224 32 L224 191 L120 258 L16 191 Z"
+    fill="url(#shieldBg)"
+    stroke="url(#shieldBorder)"
+    stroke-width="5"
+    stroke-linejoin="round"
+  />
+
+  <g clip-path="url(#shieldClip)">
+    <!-- Top header with 4Geeks glasses mark & brand -->
+    <g transform="translate(86, 26)">
+      <!-- 4Geeks glasses silhouette -->
+      <rect x="2" y="0" width="64" height="24" rx="5" fill="#ffffff" />
+      <rect x="8" y="6" width="21" height="12" rx="2.5" fill="#0b0f17" />
+      <rect x="39" y="6" width="21" height="12" rx="2.5" fill="#0b0f17" />
+      <rect x="29" y="10" width="10" height="3" fill="#0b0f17" />
+    </g>
+    <text
+      x="120"
+      y="69"
+      text-anchor="middle"
+      fill="#ffffff"
+      font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+      font-size="16"
+      font-weight="800"
+      letter-spacing="0.5"
+    >4Geeks Academy</text>
+
+    <!-- Cyan-blue accent bar with star -->
+    <rect x="26" y="79" width="188" height="24" rx="6" fill="#29a9e1" />
+    <path
+      d="M120 83 L122.4 88.2 L128 88.9 L123.9 92.8 L125 98.4 L120 95.6 L115 98.4 L116.1 92.8 L112 88.9 L117.6 88.2 Z"
+      fill="#0b0f17"
+    />
+
+    <!-- Main title band -->
+    <text
+      x="120"
+      y="128"
+      text-anchor="middle"
+      fill="#f8fafc"
+      font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+      font-size="17"
+      font-weight="700"
+      letter-spacing="0.6"
+    >&lt;/AI ENGINEER&gt;</text>
+    <text
+      x="120"
+      y="147"
+      text-anchor="middle"
+      fill="#7dd3fc"
+      font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+      font-size="12"
+      font-weight="600"
+      letter-spacing="1.2"
+    >AI &amp; ML · MADRID</text>
+
+    <!-- Lower split geometric motif (code + neural nodes) -->
+    <rect x="22" y="160" width="98" height="92" fill="#0f293a" />
+    <rect x="120" y="160" width="98" height="92" fill="#082026" />
+
+    <!-- Left half: code brackets -->
+    <path
+      d="M72 178 L54 196 L72 214 M86 176 L76 216 M96 178 L112 196 L96 214"
+      stroke="#38bdf8"
+      stroke-width="6"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      opacity="0.7"
+    />
+
+    <!-- Right half: neural network nodes -->
+    <g stroke="#10b981" stroke-width="2.5" opacity="0.75">
+      <line x1="142" y1="180" x2="178" y2="195" />
+      <line x1="142" y1="210" x2="178" y2="195" />
+      <line x1="142" y1="180" x2="178" y2="218" />
+      <line x1="142" y1="210" x2="178" y2="218" />
+    </g>
+    <circle cx="142" cy="180" r="6" fill="#38bdf8" />
+    <circle cx="142" cy="210" r="6" fill="#38bdf8" />
+    <circle cx="178" cy="195" r="7" fill="#10b981" />
+    <circle cx="178" cy="218" r="6" fill="#10b981" />
+  </g>
+</svg>
