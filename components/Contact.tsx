@@ -86,7 +86,7 @@ export default function Contact() {
   };
 
   return (
-    <section id="contact" className="py-24 bg-[#0b0d10] relative">
+    <section id="contact" className="py-24 bg-[#0e1218] relative">
       <div className="max-w-4xl mx-auto px-6">
         {/* Encabezado del Formulario */}
         <div className="text-center space-y-4 mb-14">

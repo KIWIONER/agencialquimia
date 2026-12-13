@@ -9,10 +9,46 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { isAdminAuthorized } from '@/lib/auth/admin';
 import { getMongoDb, isMongoConfigured } from '@/lib/db/mongodb';
 import { getLocalStore } from '@/lib/db/localMemory';
 import { ProspectBusiness } from '@/types/admin';
+
+const ProspectPinSchema = z
+  .object({
+    osm_id: z.string().trim().min(1).max(120),
+    name: z.string().trim().min(1).max(200),
+    sector: z
+      .enum([
+        'restauracion',
+        'salud_clinicas',
+        'wellness_estetica',
+        'inmobiliaria',
+        'retail_comercio',
+        'fruteria',
+        'formacion_academias',
+        'talleres_servicios',
+      ])
+      .optional(),
+    category_label: z.string().trim().max(120).optional(),
+    address: z.string().trim().max(300).optional(),
+    phone: z.string().trim().max(50).optional(),
+    website: z.string().trim().max(300).optional(),
+    lat: z.number().finite().min(-90).max(90),
+    lon: z.number().finite().min(-180).max(180),
+    marked: z.boolean().optional(),
+    sent_to_crm: z.boolean().optional(),
+    notes: z.string().trim().max(2000).optional(),
+    ai_opportunity: z.string().trim().max(300).optional(),
+    rating: z.number().finite().min(0).max(5).optional(),
+    reviews_count: z.number().int().min(0).optional(),
+    distance_km: z.number().finite().min(0).optional(),
+    google_maps_url: z.string().trim().max(500).optional(),
+    data_source: z.enum(['google_places', 'openstreetmap']).optional(),
+    updated_at: z.string().max(60).optional(),
+  })
+  .strict();
 
 export async function GET(req: NextRequest) {
   if (!isAdminAuthorized(req)) {
@@ -40,11 +76,21 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'No autorizado.' }, { status: 401 });
   }
 
+  let rawBody: unknown;
   try {
-    const body = (await req.json()) as Partial<ProspectBusiness>;
-    if (!body.osm_id || !body.name || typeof body.lat !== 'number' || typeof body.lon !== 'number') {
-      return NextResponse.json({ error: 'Datos del negocio incompletos.' }, { status: 400 });
-    }
+    rawBody = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'JSON malformado.' }, { status: 400 });
+  }
+
+  const parsed = ProspectPinSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Datos del negocio inválidos.' }, { status: 400 });
+  }
+
+  const body = parsed.data;
+
+  try {
 
     const pin: ProspectBusiness = {
       osm_id: body.osm_id,

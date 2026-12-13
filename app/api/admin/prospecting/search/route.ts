@@ -12,10 +12,67 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { isAdminAuthorized } from '@/lib/auth/admin';
 import { buildOllamaHeaders } from '@/lib/llm/headers';
 import { recordTelemetry } from '@/lib/telemetry/logger';
 import { ProspectBusiness, ProspectSector } from '@/types/admin';
+
+const ProspectSearchSchema = z
+  .object({
+    sector: z
+      .enum([
+        'restauracion',
+        'salud_clinicas',
+        'wellness_estetica',
+        'inmobiliaria',
+        'retail_comercio',
+        'fruteria',
+        'formacion_academias',
+        'talleres_servicios',
+      ])
+      .optional(),
+    radiusKm: z.number().finite().min(0.5).max(15).optional(),
+    prompt: z.string().trim().max(300).optional(),
+  })
+  .strict();
+
+const PROSPECT_RATE_WINDOW_MS = 60_000;
+const PROSPECT_RATE_MAX = 15;
+const prospectRateStore = new Map<string, number[]>();
+
+function checkProspectRateLimit(req: NextRequest): boolean {
+  const forwarded = req.headers.get('x-forwarded-for');
+  const realIp = req.headers.get('x-real-ip');
+  const identifier =
+    (forwarded ? forwarded.split(',')[0].trim() : '') ||
+    (realIp ? realIp.trim() : '') ||
+    'admin-local';
+
+  const now = Date.now();
+  const windowStart = now - PROSPECT_RATE_WINDOW_MS;
+  const timestamps = (prospectRateStore.get(identifier) ?? []).filter((ts) => ts > windowStart);
+
+  if (timestamps.length >= PROSPECT_RATE_MAX) {
+    prospectRateStore.set(identifier, timestamps);
+    return false;
+  }
+
+  timestamps.push(now);
+  prospectRateStore.set(identifier, timestamps);
+  return true;
+}
+
+function enforceSantiagoGoogleQuery(rawQuery: string): string {
+  const cleaned = rawQuery.replace(/[\r\n\t]+/g, ' ').trim();
+  const suffix = ' en Santiago de Compostela';
+  if (/santiago de compostela/i.test(cleaned)) {
+    return cleaned.slice(0, 120);
+  }
+  const maxPrefixLen = 120 - suffix.length;
+  const prefix = cleaned.slice(0, Math.max(0, maxPrefixLen)).trim();
+  return prefix ? `${prefix}${suffix}` : 'negocios en Santiago de Compostela';
+}
 
 const SANTIAGO_LAT = 42.8782;
 const SANTIAGO_LON = -8.5448;
@@ -95,9 +152,10 @@ function deterministicIntentFromPrompt(
   else if (/taller|coche|abogado|gestor|asesor|contab/.test(q)) sector = 'talleres_servicios';
 
   const onlyNoWebsite = /sin web|no tengan web|sin p[aá]gina/.test(q);
-  const googleQuery = prompt.trim()
+  const baseQuery = prompt.trim()
     ? `${prompt.trim()} en Santiago de Compostela`
     : SECTOR_GOOGLE_QUERIES[sector];
+  const googleQuery = enforceSantiagoGoogleQuery(baseQuery);
 
   return {
     sector,
@@ -164,10 +222,11 @@ async function interpretPromptWithLlm(
               sector: parsed.sector,
               onlyNoWebsite: Boolean(parsed.onlyNoWebsite),
               keyword: typeof parsed.keyword === 'string' ? parsed.keyword.trim() : '',
-              googleQuery:
+              googleQuery: enforceSantiagoGoogleQuery(
                 typeof parsed.googleQuery === 'string' && parsed.googleQuery.trim()
                   ? parsed.googleQuery.trim()
-                  : SECTOR_GOOGLE_QUERIES[parsed.sector],
+                  : SECTOR_GOOGLE_QUERIES[parsed.sector]
+              ),
               explanation:
                 typeof parsed.explanation === 'string' && parsed.explanation.trim()
                   ? parsed.explanation.trim()
@@ -397,18 +456,34 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'No autorizado.' }, { status: 401 });
   }
 
-  const startedAt = Date.now();
-  try {
-    const body = (await req.json()) as {
-      sector?: ProspectSector;
-      radiusKm?: number;
-      prompt?: string;
-    };
+  if (!checkProspectRateLimit(req)) {
+    return NextResponse.json(
+      { error: 'Demasiadas búsquedas en poco tiempo. Espera un minuto.' },
+      { status: 429, headers: { 'Retry-After': '60' } }
+    );
+  }
 
+  const startedAt = Date.now();
+  let rawBody: unknown;
+  try {
+    rawBody = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'JSON malformado.' }, { status: 400 });
+  }
+
+  const parsed = ProspectSearchSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Parámetros de búsqueda inválidos.' }, { status: 400 });
+  }
+
+  const body = parsed.data;
+  const sanitizedPrompt = (body.prompt || '').replace(/[\r\n\t]+/g, ' ').trim();
+
+  try {
     const fallbackSector: ProspectSector =
       body.sector && body.sector in SECTOR_OSM_QUERIES ? body.sector : 'restauracion';
-    const radiusKm = Math.min(15, Math.max(0.5, Number(body.radiusKm ?? 4)));
-    const interpreted = await interpretPromptWithLlm(body.prompt || '', fallbackSector, radiusKm);
+    const radiusKm = body.radiusKm ?? 4;
+    const interpreted = await interpretPromptWithLlm(sanitizedPrompt, fallbackSector, radiusKm);
 
     if (!interpreted.usedLlm) {
       await recordTelemetry({
@@ -416,7 +491,7 @@ export async function POST(req: NextRequest) {
         source: 'prospector',
         event: 'llm_fallback',
         message: 'LLM no disponible para interpretar rastreo; usado clasificador local.',
-        meta: { prompt: body.prompt || '', sector: interpreted.sector, radiusKm },
+        meta: { prompt: sanitizedPrompt, sector: interpreted.sector, radiusKm },
       });
     }
 
@@ -472,7 +547,7 @@ export async function POST(req: NextRequest) {
     });
     console.error('[API Prospecting Search Error]:', error);
     return NextResponse.json(
-      { error: errMsg },
+      { error: 'Error al consultar los proveedores externos de mapas.' },
       { status: 502 }
     );
   }

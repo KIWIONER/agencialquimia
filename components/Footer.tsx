@@ -11,7 +11,9 @@
  * ==============================================================================
  */
 
+import Link from 'next/link';
 import { Linkedin, Mail } from 'lucide-react';
+import { SERVICES_CATALOG } from '@/lib/content/servicios';
 
 export default function Footer() {
   return (
@@ -30,7 +32,7 @@ export default function Footer() {
         {/* Canales de contacto profesional */}
         <div className="flex flex-wrap justify-center items-center gap-6 text-sm font-semibold">
           <a
-            href="https://www.linkedin.com/in/matiasidiart"
+            href="https://www.linkedin.com/in/matias-idiart-viera"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 text-emerald-400 hover:text-emerald-300 transition-colors no-underline underline-offset-4 hover:underline"
@@ -47,8 +49,28 @@ export default function Footer() {
           </a>
         </div>
 
+        {/* Enlaces directos a Servicios para usuarios y rastreadores */}
+        <nav aria-label="Servicios de AgenciAlquimia" className="flex flex-wrap justify-center items-center gap-x-5 gap-y-2 text-sm font-medium text-gray-300">
+          <Link href="/servicios" className="text-emerald-400 hover:text-emerald-300 no-underline hover:underline font-semibold">
+            Todos los Servicios
+          </Link>
+          {SERVICES_CATALOG.map((service) => (
+            <Link
+              key={service.slug}
+              href={`/servicios/${service.slug}`}
+              className="hover:text-emerald-400 transition-colors no-underline hover:underline"
+            >
+              {service.shortTitle}
+            </Link>
+          ))}
+        </nav>
+
         {/* Enlaces de cumplimiento normativo y legal con alto contraste */}
         <div className="flex justify-center items-center gap-4 text-xs font-medium text-gray-300">
+          <Link href="/#sobre-mi" className="hover:text-emerald-400 transition-colors no-underline hover:underline">
+            Sobre Matías Idiart
+          </Link>
+          <span className="text-gray-400">·</span>
           <a href="/aviso-legal" className="hover:text-emerald-400 transition-colors no-underline hover:underline">
             Aviso Legal
           </a>
@@ -56,6 +78,10 @@ export default function Footer() {
           <a href="/politica-de-privacidad" className="hover:text-emerald-400 transition-colors no-underline hover:underline">
             Política de Privacidad
           </a>
+          <span className="text-gray-400">·</span>
+          <Link href="/admin" className="hover:text-emerald-400 transition-colors no-underline hover:underline">
+            Panel Admin
+          </Link>
         </div>
 
         {/* Derechos de autor */}

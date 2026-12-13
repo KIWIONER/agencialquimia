@@ -12,6 +12,7 @@
  */
 
 import type { MetadataRoute } from 'next';
+import { SERVICES_CATALOG } from '@/lib/content/servicios';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://agencialquimia.com';
@@ -24,6 +25,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'weekly',
       priority: 1.0,
     },
+    {
+      url: `${baseUrl}/servicios`,
+      lastModified: currentDate,
+      changeFrequency: 'weekly',
+      priority: 0.9,
+    },
+    ...SERVICES_CATALOG.map((service) => ({
+      url: `${baseUrl}/servicios/${service.slug}`,
+      lastModified: currentDate,
+      changeFrequency: 'weekly' as const,
+      priority: 0.85,
+    })),
     {
       url: `${baseUrl}/aviso-legal`,
       lastModified: currentDate,

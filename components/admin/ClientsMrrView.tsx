@@ -13,15 +13,19 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import {
   CheckSquare,
+  Copy,
+  Check,
   DollarSign,
   ExternalLink,
+  GitBranch,
   Plus,
   Square,
   Trash2,
   TrendingUp,
   Users,
 } from 'lucide-react';
-import { ClientPlan, ClientRecord, ClientStatus } from '@/types/admin';
+import { ClientPlan, ClientRecord, ClientStatus, ProjectActionLine } from '@/types/admin';
+import { SERVICES_CATALOG } from '@/lib/content/servicios';
 
 interface FinancialSummary {
   activeCount: number;
@@ -49,8 +53,12 @@ export default function ClientsMrrView() {
   const [contactName, setContactName] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
   const [domain, setDomain] = useState('');
+  const [githubRepo, setGithubRepo] = useState('');
+  const [selectedServices, setSelectedServices] = useState<string[]>([]);
   const [plan, setPlan] = useState<ClientPlan>('Operacional');
   const [saving, setSaving] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [newActionText, setNewActionText] = useState<Record<string, string>>({});
 
   const loadClients = useCallback(async () => {
     const res = await fetch('/api/admin/clients');
@@ -92,6 +100,8 @@ export default function ClientsMrrView() {
           contact_name: contactName,
           whatsapp,
           domain,
+          github_repo: githubRepo,
+          active_services: selectedServices,
           plan,
           setup_paid: defaults.setup,
           mrr_amount: defaults.mrr,
@@ -103,6 +113,8 @@ export default function ClientsMrrView() {
         setContactName('');
         setWhatsapp('');
         setDomain('');
+        setGithubRepo('');
+        setSelectedServices([]);
         await loadClients();
       }
     } finally {
@@ -136,6 +148,70 @@ export default function ClientsMrrView() {
       method: 'DELETE',
     });
     if (res.ok) await loadClients();
+  };
+
+  const handleToggleService = async (client: ClientRecord, slug: string) => {
+    const current = client.active_services ?? [];
+    const nextServices = current.includes(slug)
+      ? current.filter((s) => s !== slug)
+      : [...current, slug];
+    const res = await fetch('/api/admin/clients', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: client.id, active_services: nextServices }),
+    });
+    if (res.ok) await loadClients();
+  };
+
+  const handleAddActionLine = async (client: ClientRecord) => {
+    const title = (newActionText[client.id] ?? '').trim();
+    if (!title) return;
+    const nextLines: ProjectActionLine[] = [
+      ...(client.action_lines ?? []),
+      { id: `${Date.now()}`, title, done: false },
+    ];
+    const res = await fetch('/api/admin/clients', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: client.id, action_lines: nextLines }),
+    });
+    if (res.ok) {
+      setNewActionText((prev) => ({ ...prev, [client.id]: '' }));
+      await loadClients();
+    }
+  };
+
+  const handleToggleActionLine = async (client: ClientRecord, actionId: string) => {
+    const nextLines = (client.action_lines ?? []).map((a) =>
+      a.id === actionId ? { ...a, done: !a.done } : a
+    );
+    const res = await fetch('/api/admin/clients', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: client.id, action_lines: nextLines }),
+    });
+    if (res.ok) await loadClients();
+  };
+
+  const handleCopyContextJson = async (client: ClientRecord) => {
+    const contextPayload = {
+      clientId: client.id,
+      companyName: client.company_name,
+      contactName: client.contact_name,
+      domain: client.domain,
+      githubRepo: client.github_repo || '',
+      plan: client.plan,
+      status: client.status,
+      activeServices: (client.active_services ?? []).map((slug) => {
+        const svc = SERVICES_CATALOG.find((s) => s.slug === slug);
+        return { slug, title: svc?.shortTitle ?? slug };
+      }),
+      actionLines: client.action_lines ?? [],
+      updatedAt: client.updated_at,
+    };
+    await navigator.clipboard.writeText(JSON.stringify(contextPayload, null, 2));
+    setCopiedId(client.id);
+    setTimeout(() => setCopiedId(null), 2000);
   };
 
   return (
@@ -198,55 +274,84 @@ export default function ClientsMrrView() {
       {showForm && (
         <form
           onSubmit={handleCreateClient}
-          className="p-5 rounded-2xl bg-slate-900 border border-emerald-500/30 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"
+          className="p-5 rounded-2xl bg-slate-900 border border-emerald-500/30 space-y-3"
         >
-          <input
-            type="text"
-            required
-            value={companyName}
-            onChange={(e) => setCompanyName(e.target.value)}
-            placeholder="Empresa / Negocio"
-            className="px-3 py-2 rounded-xl bg-slate-950 border border-white/10 text-xs text-white"
-          />
-          <input
-            type="text"
-            required
-            value={contactName}
-            onChange={(e) => setContactName(e.target.value)}
-            placeholder="Persona de contacto"
-            className="px-3 py-2 rounded-xl bg-slate-950 border border-white/10 text-xs text-white"
-          />
-          <input
-            type="text"
-            value={whatsapp}
-            onChange={(e) => setWhatsapp(e.target.value)}
-            placeholder="WhatsApp (opcional)"
-            className="px-3 py-2 rounded-xl bg-slate-950 border border-white/10 text-xs text-white"
-          />
-          <input
-            type="text"
-            value={domain}
-            onChange={(e) => setDomain(e.target.value)}
-            placeholder="Dominio (ej. kinekids.store)"
-            className="px-3 py-2 rounded-xl bg-slate-950 border border-white/10 text-xs text-white"
-          />
-          <div className="flex gap-2">
-            <select
-              value={plan}
-              onChange={(e) => setPlan(e.target.value as ClientPlan)}
-              className="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-white/10 text-xs text-white"
-            >
-              <option value="Esencial">Esencial (97€)</option>
-              <option value="Operacional">Operacional (197€)</option>
-              <option value="Ecosistema">Ecosistema (397€)</option>
-            </select>
-            <button
-              type="submit"
-              disabled={saving}
-              className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs cursor-pointer"
-            >
-              {saving ? '...' : 'Crear'}
-            </button>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <input
+              type="text"
+              required
+              value={companyName}
+              onChange={(e) => setCompanyName(e.target.value)}
+              placeholder="Empresa / Negocio"
+              className="px-3 py-2 rounded-xl bg-slate-950 border border-white/10 text-xs text-white"
+            />
+            <input
+              type="text"
+              required
+              value={contactName}
+              onChange={(e) => setContactName(e.target.value)}
+              placeholder="Persona de contacto"
+              className="px-3 py-2 rounded-xl bg-slate-950 border border-white/10 text-xs text-white"
+            />
+            <input
+              type="text"
+              value={domain}
+              onChange={(e) => setDomain(e.target.value)}
+              placeholder="Dominio (ej. kinekids.store)"
+              className="px-3 py-2 rounded-xl bg-slate-950 border border-white/10 text-xs text-white"
+            />
+            <input
+              type="text"
+              value={githubRepo}
+              onChange={(e) => setGithubRepo(e.target.value)}
+              placeholder="Repo GitHub (ej. KIWIONER/kinekids)"
+              className="px-3 py-2 rounded-xl bg-slate-950 border border-white/10 text-xs text-white"
+            />
+            <div className="flex gap-2">
+              <select
+                value={plan}
+                onChange={(e) => setPlan(e.target.value as ClientPlan)}
+                className="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-white/10 text-xs text-white"
+              >
+                <option value="Esencial">Esencial (97€)</option>
+                <option value="Operacional">Operacional (197€)</option>
+                <option value="Ecosistema">Ecosistema (397€)</option>
+              </select>
+              <button
+                type="submit"
+                disabled={saving}
+                className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs cursor-pointer"
+              >
+                {saving ? '...' : 'Crear'}
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <span className="text-[11px] font-semibold text-slate-400">Servicios contratados:</span>
+            {SERVICES_CATALOG.map((svc) => {
+              const active = selectedServices.includes(svc.slug);
+              return (
+                <button
+                  key={svc.slug}
+                  type="button"
+                  onClick={() =>
+                    setSelectedServices((prev) =>
+                      prev.includes(svc.slug)
+                        ? prev.filter((s) => s !== svc.slug)
+                        : [...prev, svc.slug]
+                    )
+                  }
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer transition-colors ${
+                    active
+                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                      : 'bg-slate-950 text-slate-400 border-white/10 hover:text-white'
+                  }`}
+                >
+                  {svc.shortTitle}
+                </button>
+              );
+            })}
           </div>
         </form>
       )}
@@ -290,10 +395,46 @@ export default function ClientsMrrView() {
                           </a>
                         </>
                       )}
+                      {client.github_repo && (
+                        <>
+                          {' · '}
+                          <a
+                            href={
+                              client.github_repo.startsWith('http')
+                                ? client.github_repo
+                                : `https://github.com/${client.github_repo}`
+                            }
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-slate-300 hover:text-emerald-300 inline-flex items-center gap-1"
+                          >
+                            <GitBranch className="w-3 h-3" />
+                            <span>{client.github_repo}</span>
+                          </a>
+                        </>
+                      )}
                     </p>
                   </div>
 
                   <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyContextJson(client)}
+                      className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                      title="Copiar .agencialquimia/project-context.json"
+                    >
+                      {copiedId === client.id ? (
+                        <>
+                          <Check className="w-3.5 h-3.5" />
+                          <span>Copiado</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" />
+                          <span>Contexto JSON</span>
+                        </>
+                      )}
+                    </button>
                     <select
                       value={client.status}
                       onChange={(e) =>
@@ -312,6 +453,82 @@ export default function ClientsMrrView() {
                       title="Eliminar cliente"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Servicios Activos (Catálogo AgenciAlquimia) */}
+                <div className="space-y-2 pt-2 border-t border-white/10">
+                  <span className="text-xs text-slate-300 font-semibold block">
+                    Servicios Activos en esta Web
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {SERVICES_CATALOG.map((svc) => {
+                      const active = (client.active_services ?? []).includes(svc.slug);
+                      return (
+                        <button
+                          key={svc.slug}
+                          type="button"
+                          onClick={() => void handleToggleService(client, svc.slug)}
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer transition-colors ${
+                            active
+                              ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                              : 'bg-slate-950 text-slate-400 border-white/10 hover:text-white'
+                          }`}
+                        >
+                          {active ? `✓ ${svc.shortTitle}` : svc.shortTitle}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Líneas de Actuación del Proyecto */}
+                <div className="space-y-2 pt-2 border-t border-white/10">
+                  <span className="text-xs text-slate-300 font-semibold block">
+                    Líneas de Actuación
+                  </span>
+                  <div className="space-y-1">
+                    {(client.action_lines ?? []).map((action) => (
+                      <button
+                        key={action.id}
+                        type="button"
+                        onClick={() => void handleToggleActionLine(client, action.id)}
+                        className="w-full flex items-center gap-2 text-left text-xs py-1 px-2 rounded-lg hover:bg-slate-800/60 cursor-pointer"
+                      >
+                        {action.done ? (
+                          <CheckSquare className="w-4 h-4 text-emerald-400 shrink-0" />
+                        ) : (
+                          <Square className="w-4 h-4 text-slate-500 shrink-0" />
+                        )}
+                        <span className={action.done ? 'line-through text-slate-500' : 'text-slate-200'}>
+                          {action.title}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex gap-2 pt-1">
+                    <input
+                      type="text"
+                      value={newActionText[client.id] ?? ''}
+                      onChange={(e) =>
+                        setNewActionText((prev) => ({ ...prev, [client.id]: e.target.value }))
+                      }
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          void handleAddActionLine(client);
+                        }
+                      }}
+                      placeholder="Nueva línea de actuación (ej. Activar JsonLd)..."
+                      className="flex-1 px-3 py-1.5 rounded-lg bg-slate-950 border border-white/10 text-xs text-white"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void handleAddActionLine(client)}
+                      className="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/30 text-emerald-300 text-xs font-bold cursor-pointer"
+                    >
+                      Añadir
                     </button>
                   </div>
                 </div>

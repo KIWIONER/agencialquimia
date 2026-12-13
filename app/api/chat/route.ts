@@ -4,17 +4,32 @@
  * ==============================================================================
  * Descripción:
  *  API Route de Next.js (Server Side) para el Chat de AgenciAlquimia.
- *  Reemplaza el antiguo proxy de n8n por el orquestador determinista nativo
- *  conectado a Supabase (disponibilidad real sin solapamientos) y WhatsApp.
+ *  Aplica:
+ *   1. Rate limiting por IP y bloqueo server-side (`chat_enabled`).
+ *   2. Validación estricta con `ChatPayloadSchema` (Zod `.strict()`).
+ *   3. Token de sesión firmado en servidor (`agencialquimia_chat_session` HttpOnly)
+ *      con scope `chat:write` para impedir suplantación de `sessionId`.
+ *   4. Prompt Security Guard (`evaluatePromptSecurity`) previo al orquestador/LLM.
  * ==============================================================================
  */
 
+import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { ChatRequestPayload, ChatResponseData } from '@/types/chat';
+import { ChatResponseData } from '@/types/chat';
 import { handleIncomingMessage } from '@/lib/agent/orchestrator';
 import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
 import { getSystemSettings } from '@/lib/settings/system';
 import { recordTelemetry } from '@/lib/telemetry/logger';
+import { ChatPayloadSchema } from '@/lib/security/schemas';
+import { evaluatePromptSecurity } from '@/lib/security/promptGuard';
+import {
+  getChatSigningSecret,
+  signScopedToken,
+  verifyScopedToken,
+} from '@/lib/security/tokens';
+
+const CHAT_SESSION_COOKIE = 'agencialquimia_chat_session';
+const CHAT_SESSION_TTL_SECONDS = 60 * 60 * 24;
 
 /** Enlace directo de respaldo hacia WhatsApp en caso de error inesperado del servidor */
 const WHATSAPP_FALLBACK_URL =
@@ -50,41 +65,120 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const body: ChatRequestPayload = await req.json();
-    const { message, sessionId } = body;
-
-    if (!message || typeof message !== 'string' || !message.trim()) {
+    let rawBody: unknown;
+    try {
+      rawBody = await req.json();
+    } catch {
       return NextResponse.json<ChatResponseData>(
         {
-          response: 'Por favor, ingresa un mensaje válido.',
+          response: 'Formato de solicitud inválido.',
           error: 'BAD_REQUEST',
         },
         { status: 400 }
       );
     }
 
-    if (message.trim().length > 800) {
+    const parsed = ChatPayloadSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      const rawMsg =
+        typeof rawBody === 'object' && rawBody !== null && 'message' in rawBody
+          ? (rawBody as { message?: unknown }).message
+          : undefined;
+      const isTooLong = typeof rawMsg === 'string' && rawMsg.trim().length > 800;
       return NextResponse.json<ChatResponseData>(
         {
-          response: 'Tu mensaje es demasiado largo (máximo 800 caracteres). Resúmelo en una frase corta.',
-          error: 'MESSAGE_TOO_LONG',
+          response: isTooLong
+            ? 'Tu mensaje es demasiado largo (máximo 800 caracteres). Resúmelo en una frase corta.'
+            : 'Por favor, ingresa un mensaje válido.',
+          error: isTooLong ? 'MESSAGE_TOO_LONG' : 'BAD_REQUEST',
         },
         { status: 400 }
       );
     }
 
-    const effectiveSessionId = sessionId || `web_${Date.now()}`;
+    const { message, history = [] } = parsed.data;
+    const signingSecret = getChatSigningSecret();
+    if (!signingSecret) {
+      return NextResponse.json<ChatResponseData>(
+        {
+          response: 'Servicio temporalmente no disponible. Puedes escribirnos por WhatsApp.',
+          error: 'SERVER_MISCONFIGURED',
+          fallbackUrl: WHATSAPP_FALLBACK_URL,
+        },
+        { status: 503 }
+      );
+    }
+
+    // Identidad de sesión siempre desde token firmado (nunca desde req.body.sessionId)
+    const bearerHeader = req.headers.get('authorization');
+    const bearerToken = bearerHeader?.startsWith('Bearer ')
+      ? bearerHeader.slice(7).trim()
+      : undefined;
+    const cookieToken = req.cookies.get(CHAT_SESSION_COOKIE)?.value;
+    const verifiedSession = verifyScopedToken(bearerToken || cookieToken, signingSecret, [
+      'chat:write',
+    ]);
+
+    const effectiveSessionId = verifiedSession?.sub || `web_${crypto.randomUUID()}`;
+    const issuedNewToken = !verifiedSession
+      ? signScopedToken({
+          sub: effectiveSessionId,
+          scopes: ['chat:write'],
+          ttlSeconds: CHAT_SESSION_TTL_SECONDS,
+          secret: signingSecret,
+        })
+      : null;
+
+    // Pre-Guard determinista antes de consultar Qdrant o LLM
+    const securityCheck = evaluatePromptSecurity(message, history);
+    if (!securityCheck.safe) {
+      await recordTelemetry({
+        level: 'warn',
+        source: 'chat',
+        event: 'prompt_security_blocked',
+        message: `Prompt bloqueado (${securityCheck.reason}) en sesión ${effectiveSessionId}`,
+      });
+      const blockedRes = NextResponse.json<ChatResponseData>({
+        response:
+          securityCheck.safeReply ||
+          'Solo puedo ayudarte con información comercial oficial de AgenciAlquimia o agendar tu consultoría gratuita.',
+        sessionId: effectiveSessionId,
+      });
+      if (issuedNewToken) {
+        blockedRes.cookies.set(CHAT_SESSION_COOKIE, issuedNewToken, {
+          httpOnly: true,
+          sameSite: 'lax',
+          secure: process.env.NODE_ENV === 'production',
+          path: '/',
+          maxAge: CHAT_SESSION_TTL_SECONDS,
+        });
+      }
+      return blockedRes;
+    }
+
     const reply = await handleIncomingMessage({
       channel: 'web',
       sessionKey: effectiveSessionId,
       message,
     });
 
-    return NextResponse.json<ChatResponseData>({
+    const response = NextResponse.json<ChatResponseData>({
       response: reply.text,
       sessionId: effectiveSessionId,
       quickReplies: reply.quickReplies,
     });
+
+    if (issuedNewToken) {
+      response.cookies.set(CHAT_SESSION_COOKIE, issuedNewToken, {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+        path: '/',
+        maxAge: CHAT_SESSION_TTL_SECONDS,
+      });
+    }
+
+    return response;
   } catch (error: unknown) {
     console.error('[Chat API Server Error]:', error);
     await recordTelemetry({

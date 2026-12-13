@@ -11,6 +11,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { handleIncomingMessage } from '@/lib/agent/orchestrator';
 import { normalizePhoneNumber, sendWhatsAppText, verifyMetaSignature } from '@/lib/whatsapp';
+import { safeTimingEqual } from '@/lib/security/tokens';
 
 /**
  * GET /api/webhooks/whatsapp -> Verificación inicial del Webhook en Meta Cloud API.
@@ -84,8 +85,9 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'Firma de webhook inválida.' }, { status: 401 });
       }
     } else if (process.env.NODE_ENV === 'production') {
-      const secretHeader = req.headers.get('x-webhook-secret');
-      if (!process.env.WHATSAPP_VERIFY_TOKEN || secretHeader !== process.env.WHATSAPP_VERIFY_TOKEN) {
+      const dedicatedSecret = process.env.WHATSAPP_WEBHOOK_SECRET;
+      const secretHeader = req.headers.get('x-webhook-secret') || undefined;
+      if (!dedicatedSecret || !safeTimingEqual(secretHeader, dedicatedSecret)) {
         return NextResponse.json({ error: 'Webhook no autenticado.' }, { status: 401 });
       }
     }

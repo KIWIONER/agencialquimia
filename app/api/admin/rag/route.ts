@@ -11,6 +11,7 @@
 
 import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { isAdminAuthorized } from '@/lib/auth/admin';
 import { getMongoDb, isMongoConfigured } from '@/lib/db/mongodb';
 import { getLocalStore } from '@/lib/db/localMemory';
@@ -94,15 +95,32 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'No autorizado.' }, { status: 401 });
   }
 
+  const RagPostSchema = z
+    .object({
+      action: z.enum(['reindex', 'upsert']).optional(),
+      id: z.string().trim().min(1).max(120).optional(),
+      title: z.string().trim().max(200).optional(),
+      category: z.string().trim().max(80).optional(),
+      content: z.string().trim().max(4000).optional(),
+      active: z.boolean().optional(),
+    })
+    .strict();
+
+  let rawBody: unknown;
   try {
-    const body = (await req.json()) as {
-      action?: 'reindex' | 'upsert';
-      id?: string;
-      title?: string;
-      category?: string;
-      content?: string;
-      active?: boolean;
-    };
+    rawBody = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'JSON malformado.' }, { status: 400 });
+  }
+
+  const parsed = RagPostSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Datos de conocimiento inválidos.' }, { status: 400 });
+  }
+
+  const body = parsed.data;
+
+  try {
 
     if (body.action === 'reindex') {
       if (!isQdrantConfigured()) {

@@ -1,0 +1,189 @@
+/**
+ * ==============================================================================
+ * Componente: AboutFounder.tsx
+ * ==============================================================================
+ * Descripción:
+ *  Sección de presentación del fundador (Matías Idiart Viera — AI Engineer,
+ *  LLMs, AI Agents & Full-Stack Developer) para aportar cercanía, credibilidad
+ *  técnica y autoridad (E-E-A-T).
+ * ==============================================================================
+ */
+
+import Link from 'next/link';
+import {
+  Code2,
+  ExternalLink,
+  Linkedin,
+  Github,
+  MapPin,
+  Terminal,
+  ArrowRight,
+  Award,
+  Globe2,
+} from 'lucide-react';
+
+const BUILT_PLATFORMS = [
+  {
+    name: 'AgenciAlquimia',
+    role: 'Motor RAG Híbrido & Centralita IA',
+    detail: 'Next.js, Qdrant Cloud, Google Calendar y Webhooks de WhatsApp Business en producción.',
+    url: 'https://agencialquimia.com',
+  },
+  {
+    name: 'Nexova Solutions',
+    role: 'Multi-Agente & Streaming Real-Time',
+    detail: 'Arquitectura desacoplada (Next.js, FastAPI, Redis, Celery) con LangGraph, RAG en Qdrant, MCP OAuth 2.1 y HITL.',
+    url: 'https://agencialquimia.com',
+  },
+  {
+    name: 'Alquimia LMS',
+    role: 'RAG Verificable & Cloud AWS',
+    detail: 'Pipeline híbrido en Qdrant con Langfuse Tracing, 38 evals automatizadas (1.00 Context Recall) y AWS (S3, SQS, Lambda).',
+    url: 'https://lms.agencialquimia.com/',
+  },
+  {
+    name: 'kinekids.store',
+    role: 'E-Commerce Headless & Dynamic Pricing',
+    detail: 'Motor autónomo en Python/FastAPI, storefront Next.js, Stripe (webhooks idempotentes), Supabase y Docker en Hetzner/Coolify.',
+    url: 'https://kinekids.store/',
+  },
+  {
+    name: 'Centro Melros & Frutería Nexus',
+    role: 'Agendas & Venta Directa 24/7',
+    detail: 'Sistemas autónomos de citas con recordatorios y catálogo inteligente conectado a WhatsApp.',
+    url: 'https://centromelros.agencialquimia.com/',
+  },
+];
+
+export default function AboutFounder() {
+  return (
+    <section id="sobre-mi" className="py-24 bg-[#0e1218] border-t border-white/10 relative">
+      <div className="max-w-7xl mx-auto px-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+          {/* Columna izquierda: Identidad, perfil y trayectoria */}
+          <div className="lg:col-span-6 space-y-6">
+            <span className="inline-flex items-center gap-2 text-emerald-400 font-bold tracking-widest text-xs uppercase px-3.5 py-1.5 rounded-full bg-[#161a22] border border-emerald-500/30">
+              <Terminal className="w-3.5 h-3.5" />
+              <span>Quién está detrás</span>
+            </span>
+
+            <div className="space-y-2">
+              <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-white">
+                Matías <span className="text-emerald-400">Idiart Viera</span>
+              </h2>
+              <p className="text-base sm:text-lg font-semibold text-emerald-300">
+                AI Engineer (LLMs &amp; AI Agents) · Full-Stack Developer
+              </p>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-300">
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPin className="w-4 h-4 text-emerald-400" />
+                  <span>Santiago de Compostela / A Coruña · Remoto España</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Globe2 className="w-4 h-4 text-emerald-400" />
+                  <span>Español · Gallego · Inglés (B2)</span>
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-4 text-base text-gray-200 leading-relaxed">
+              <p>
+                Me dedico a diseñar la arquitectura completa detrás de cada proyecto de AgenciAlquimia: uno la ingeniería <strong>Full-Stack</strong> (webs, e-commerce, paneles a medida y bases de datos) con <strong>Agentes de IA y sistemas RAG</strong> entrenados exclusivamente con la información real de tu empresa.
+              </p>
+              <p>
+                No adapto plantillas genéricas: construyo sistemas a medida capaces de atender clientes 24/7 por WhatsApp y web, procesar documentos, sincronizar inventarios o ejecutar flujos autónomos con total control, trazabilidad y seguridad en producción.
+              </p>
+            </div>
+
+            {/* Formación y competencias por categoría */}
+            <div className="p-5 rounded-2xl bg-[#12161f] border border-white/10 space-y-3 text-sm text-gray-200">
+              <p className="font-bold text-white flex items-center gap-2">
+                <Award className="w-4 h-4 text-emerald-400" />
+                <span>Formación &amp; Certificaciones</span>
+              </p>
+              <div className="grid grid-cols-1 gap-2.5">
+                <div className="p-3 rounded-xl bg-[#161a22] border border-white/5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+                  <span className="font-semibold text-emerald-400">AI Engineer &amp; Full-Stack Developer</span>
+                  <span className="text-gray-200">Ingeniería de IA &amp; ML · 4Geeks Academy</span>
+                </div>
+                <div className="p-3 rounded-xl bg-[#161a22] border border-white/5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+                  <span className="font-semibold text-emerald-400">Desarrollo Web</span>
+                  <span className="text-gray-200">Desarrollo Web &amp; JavaScript · Coder House</span>
+                </div>
+                <div className="p-3 rounded-xl bg-[#161a22] border border-white/5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+                  <span className="font-semibold text-emerald-400">Marketing y Publicidad</span>
+                  <span className="text-gray-200">CFGS Marketing y Publicidad · ILERNA</span>
+                </div>
+              </div>
+            </div>
+
+            {/* CTAs */}
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <a
+                href="https://www.linkedin.com/in/matias-idiart-viera"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-4 py-3 rounded-xl bg-[#161a22] hover:bg-[#1f2530] border border-emerald-500/30 text-emerald-300 font-bold text-sm inline-flex items-center gap-2 transition-colors no-underline"
+              >
+                <Linkedin className="w-4 h-4" />
+                <span>LinkedIn</span>
+              </a>
+              <a
+                href="https://github.com/KIWIONER"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-4 py-3 rounded-xl bg-[#161a22] hover:bg-[#1f2530] border border-white/15 text-gray-200 hover:text-white font-bold text-sm inline-flex items-center gap-2 transition-colors no-underline"
+              >
+                <Github className="w-4 h-4" />
+                <span>GitHub</span>
+              </a>
+              <Link
+                href="/#contact"
+                className="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-bold text-sm inline-flex items-center gap-2 transition-colors no-underline"
+              >
+                <span>Hablar conmigo (30 min gratis)</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+          </div>
+
+          {/* Columna derecha: Plataformas en producción */}
+          <div className="lg:col-span-6 p-7 sm:p-8 rounded-3xl glass-card-dark space-y-6">
+            <div className="flex items-center gap-3 border-b border-white/10 pb-4">
+              <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                <Code2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-xl font-bold text-white">Sistemas &amp; Webs en Producción</h3>
+                <p className="text-sm text-gray-300">Arquitecturas reales diseñadas y desplegadas de principio a fin</p>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              {BUILT_PLATFORMS.map((item) => (
+                <a
+                  key={item.name}
+                  href={item.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block p-4 rounded-2xl bg-[#12161f] hover:bg-[#181e2a] border border-white/10 hover:border-emerald-500/40 transition-all group no-underline"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-base font-bold text-white group-hover:text-emerald-400 transition-colors">
+                      {item.name}
+                    </span>
+                    <span className="text-xs font-semibold text-emerald-300 inline-flex items-center gap-1">
+                      <span>{item.role}</span>
+                      <ExternalLink className="w-3.5 h-3.5 opacity-75 group-hover:opacity-100" />
+                    </span>
+                  </div>
+                  <p className="text-sm text-gray-300 mt-1 leading-relaxed">{item.detail}</p>
+                </a>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

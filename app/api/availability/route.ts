@@ -10,19 +10,48 @@
 
 import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { getAvailableDates, getAvailableSlots, isValidIsoDate } from '@/lib/calendar/availability';
 import { getMongoDb, isMongoConfigured } from '@/lib/db/mongodb';
 import { getLocalStore } from '@/lib/db/localMemory';
 import { isAdminAuthorized } from '@/lib/auth/admin';
+import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
 import { BlockedDate } from '@/types/appointment';
+
+const BlockDateSchema = z
+  .object({
+    blockedDate: z.string().trim().refine(isValidIsoDate, {
+      message: 'Fecha inválida (use YYYY-MM-DD).',
+    }),
+    reason: z.string().trim().max(500).optional(),
+    blockedSlots: z
+      .array(z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/))
+      .max(48)
+      .nullable()
+      .optional(),
+  })
+  .strict();
 
 /**
  * GET /api/availability?date=YYYY-MM-DD  -> Devuelve los slots disponibles de ese día.
  * GET /api/availability?days=14          -> Devuelve los próximos días con huecos libres.
  */
 export async function GET(req: NextRequest) {
+  const rate = checkRateLimit(`availability:${getClientIp(req)}`, 60, 60_000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: 'Demasiadas consultas de disponibilidad. Espera un minuto.' },
+      { status: 429 }
+    );
+  }
+
   try {
     const { searchParams } = new URL(req.url);
+    const includeBlocked = searchParams.get('includeBlocked') === 'true';
+    if (includeBlocked && !isAdminAuthorized(req)) {
+      return NextResponse.json({ error: 'No autorizado.' }, { status: 401 });
+    }
+
     const date = searchParams.get('date');
 
     if (date) {
@@ -38,7 +67,7 @@ export async function GET(req: NextRequest) {
     const dates = await getAvailableDates(days);
 
     let blockedDates: BlockedDate[] = [];
-    if (searchParams.get('includeBlocked') === 'true') {
+    if (includeBlocked) {
       if (isMongoConfigured()) {
         const db = await getMongoDb();
         blockedDates = await db
@@ -62,21 +91,25 @@ export async function GET(req: NextRequest) {
  * POST /api/availability -> Bloquea una fecha completa o franjas específicas (requiere admin).
  */
 export async function POST(req: NextRequest) {
-  if (!isAdminAuthorized(req)) {
+  if (!isAdminAuthorized(req, ['appointments:write'])) {
     return NextResponse.json({ error: 'No autorizado.' }, { status: 401 });
   }
 
+  let rawBody: unknown;
   try {
-    const body = (await req.json()) as {
-      blockedDate?: string;
-      reason?: string;
-      blockedSlots?: string[] | null;
-    };
+    rawBody = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'JSON malformado.' }, { status: 400 });
+  }
 
-    if (!body.blockedDate || !isValidIsoDate(body.blockedDate)) {
-      return NextResponse.json({ error: 'Fecha inválida.' }, { status: 400 });
-    }
+  const parsed = BlockDateSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Datos de bloqueo inválidos.' }, { status: 400 });
+  }
 
+  const body = parsed.data;
+
+  try {
     const entry: BlockedDate = {
       id: crypto.randomUUID(),
       blocked_date: body.blockedDate,
@@ -110,7 +143,7 @@ export async function POST(req: NextRequest) {
  * DELETE /api/availability?date=YYYY-MM-DD -> Desbloquea una fecha (requiere admin).
  */
 export async function DELETE(req: NextRequest) {
-  if (!isAdminAuthorized(req)) {
+  if (!isAdminAuthorized(req, ['appointments:write'])) {
     return NextResponse.json({ error: 'No autorizado.' }, { status: 401 });
   }
 

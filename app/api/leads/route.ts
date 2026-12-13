@@ -11,12 +11,35 @@
 
 import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { getMongoDb, isMongoConfigured } from '@/lib/db/mongodb';
 import { getLocalStore } from '@/lib/db/localMemory';
 import { isAdminAuthorized } from '@/lib/auth/admin';
 import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
 import { normalizePhoneNumber, sendWhatsAppText } from '@/lib/whatsapp';
-import { LeadPipelineStage, LeadRecord } from '@/types/admin';
+import { LeadRecord } from '@/types/admin';
+import { LeadPayloadSchema } from '@/lib/security/schemas';
+
+const LeadUpdateSchema = z
+  .object({
+    id: z.string().trim().min(1).max(120),
+    pipeline_stage: z
+      .enum([
+        'nuevo_lead',
+        'consultoria_agendada',
+        'diagnostico_hecho',
+        'propuesta_enviada',
+        'cliente_activo',
+        'descartado',
+      ])
+      .optional(),
+    estimated_setup: z.number().finite().min(0).max(1_000_000).optional(),
+    estimated_mrr: z.number().finite().min(0).max(1_000_000).optional(),
+    pain_point: z.string().trim().max(1000).optional(),
+    current_stack: z.string().trim().max(1000).optional(),
+    notes: z.string().trim().max(2000).optional(),
+  })
+  .strict();
 
 function normalizeLeadDoc(raw: Partial<LeadRecord> & { id: string; name: string; whatsapp: string; email: string; sector: string; created_at: string }): LeadRecord {
   return {
@@ -79,26 +102,23 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  let rawBody: unknown;
   try {
-    const body = (await req.json()) as {
-      name?: string;
-      whatsapp?: string;
-      email?: string;
-      sector?: string;
-      utm_source?: string;
-    };
+    rawBody = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'JSON malformado.' }, { status: 400 });
+  }
 
-    const name = body.name?.trim() || '';
-    const whatsapp = body.whatsapp?.trim() || '';
-    const email = body.email?.trim() || '';
-    const sector = body.sector?.trim() || '';
-
-    if (!name || !whatsapp || !email.includes('@') || !sector) {
+  try {
+    const parsed = LeadPayloadSchema.safeParse(rawBody);
+    if (!parsed.success) {
       return NextResponse.json(
-        { error: 'Todos los campos del formulario son obligatorios.' },
+        { error: 'Todos los campos del formulario son obligatorios y deben tener formato válido.' },
         { status: 400 }
       );
     }
+
+    const { name, whatsapp, email, sector, utm_source } = parsed.data;
 
     const now = new Date().toISOString();
     const lead: LeadRecord = {
@@ -114,7 +134,7 @@ export async function POST(req: NextRequest) {
       pain_point: '',
       current_stack: '',
       notes: '',
-      utm_source: body.utm_source?.trim() || 'web_direct',
+      utm_source: utm_source?.trim() || 'web_direct',
       created_at: now,
       updated_at: now,
     };
@@ -152,21 +172,24 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: 'No autorizado.' }, { status: 401 });
   }
 
+  let rawBody: unknown;
   try {
-    const body = (await req.json()) as {
-      id?: string;
-      pipeline_stage?: LeadPipelineStage;
-      estimated_setup?: number;
-      estimated_mrr?: number;
-      pain_point?: string;
-      current_stack?: string;
-      notes?: string;
-    };
+    rawBody = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'JSON malformado.' }, { status: 400 });
+  }
 
-    if (!body.id) {
-      return NextResponse.json({ error: 'Se requiere el id del lead.' }, { status: 400 });
-    }
+  const parsed = LeadUpdateSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: 'Datos de actualización inválidos o campos no permitidos.' },
+      { status: 400 }
+    );
+  }
 
+  const body = parsed.data;
+
+  try {
     const now = new Date().toISOString();
     const updates: Partial<LeadRecord> = { updated_at: now };
 
@@ -220,10 +243,12 @@ export async function DELETE(req: NextRequest) {
   }
 
   try {
-    const id = new URL(req.url).searchParams.get('id');
-    if (!id) {
-      return NextResponse.json({ error: 'Se requiere id.' }, { status: 400 });
+    const rawId = new URL(req.url).searchParams.get('id');
+    const idParsed = z.string().trim().min(1).max(120).safeParse(rawId);
+    if (!idParsed.success) {
+      return NextResponse.json({ error: 'Se requiere un id válido.' }, { status: 400 });
     }
+    const id = idParsed.data;
 
     if (!isMongoConfigured()) {
       const store = getLocalStore();

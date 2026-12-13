@@ -68,6 +68,13 @@ export interface OnboardingStep {
   done: boolean;
 }
 
+/** Línea de actuación / evolución vinculada a un proyecto cliente */
+export interface ProjectActionLine {
+  id: string;
+  title: string;
+  done: boolean;
+}
+
 /** Registro de cliente activo en cartera */
 export interface ClientRecord {
   id: string;
@@ -82,6 +89,9 @@ export interface ClientRecord {
   mrr_amount: number;
   billing_day: number;
   domain: string;
+  github_repo?: string;
+  active_services?: string[];
+  action_lines?: ProjectActionLine[];
   status: ClientStatus;
   onboarding_steps: OnboardingStep[];
   notes: string;

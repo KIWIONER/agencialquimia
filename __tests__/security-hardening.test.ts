@@ -15,6 +15,7 @@ import { describe, expect, it, beforeEach, afterEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import { isAdminAuthorized } from '@/lib/auth/admin';
 import { buildOllamaHeaders } from '@/lib/llm/headers';
+import { getAdminSigningSecret, signScopedToken } from '@/lib/security/tokens';
 import { POST as chatPost } from '@/app/api/chat/route';
 import { getLocalStore } from '@/lib/db/localMemory';
 import { saveSystemSettings } from '@/lib/settings/system';
@@ -37,8 +38,10 @@ describe('Endurecimiento OWASP & LLM Top 10', () => {
     process.env = { ...originalEnv };
   });
 
-  it('valida tokens admin en tiempo constante y deniega longitudes distintas o producción sin token', () => {
-    process.env.ADMIN_ACCESS_TOKEN = 'super-secret-token-123456';
+  it('valida tokens admin en tiempo constante, rechaza tokens cortos/cookies estáticas y exige fail-closed sin Host bypass', () => {
+    const strongToken = 'super-secret-admin-token-32-chars-min';
+    process.env.ADMIN_ACCESS_TOKEN = strongToken;
+    process.env.ADMIN_JWT_SECRET = 'jwt-signing-secret-32-chars-minimum';
 
     const badLengthReq = new NextRequest('https://agencialquimia.com/api/admin/health', {
       headers: { 'x-admin-token': 'super-secret' },
@@ -46,21 +49,48 @@ describe('Endurecimiento OWASP & LLM Top 10', () => {
     expect(isAdminAuthorized(badLengthReq)).toBe(false);
 
     const wrongTokenReq = new NextRequest('https://agencialquimia.com/api/admin/health', {
-      headers: { 'x-admin-token': 'super-secret-token-000000' },
+      headers: { 'x-admin-token': 'wrong-secret-admin-token-32-chars-min' },
     });
     expect(isAdminAuthorized(wrongTokenReq)).toBe(false);
 
     const validHeaderReq = new NextRequest('https://agencialquimia.com/api/admin/health', {
-      headers: { 'x-admin-token': 'super-secret-token-123456' },
+      headers: { 'x-admin-token': strongToken },
     });
     expect(isAdminAuthorized(validHeaderReq)).toBe(true);
 
-    const validCookieReq = new NextRequest('https://agencialquimia.com/api/admin/health', {
-      headers: { cookie: 'agencialquimia_admin_token=super-secret-token-123456' },
+    // Token estático en cookie debe ser rechazado (cookie reservada a JWT firmado)
+    const staticCookieReq = new NextRequest('https://agencialquimia.com/api/admin/health', {
+      headers: { cookie: `agencialquimia_admin_token=${strongToken}` },
     });
-    expect(isAdminAuthorized(validCookieReq)).toBe(true);
+    expect(isAdminAuthorized(staticCookieReq)).toBe(false);
 
+    // Cookie con JWT firmado válido debe ser aceptada
+    const signedJwt = signScopedToken({
+      sub: 'admin',
+      scopes: ['admin:all'],
+      ttlSeconds: 300,
+      secret: getAdminSigningSecret(),
+    });
+    const validJwtCookieReq = new NextRequest('https://agencialquimia.com/api/admin/health', {
+      headers: { cookie: `agencialquimia_admin_token=${signedJwt}` },
+    });
+    expect(isAdminAuthorized(validJwtCookieReq)).toBe(true);
+
+    // Token ADMIN_ACCESS_TOKEN débil (< 32 chars) debe ser ignorado (fail-closed)
+    process.env.ADMIN_ACCESS_TOKEN = 'too-short-token';
+    const weakTokenReq = new NextRequest('https://agencialquimia.com/api/admin/health', {
+      headers: { 'x-admin-token': 'too-short-token' },
+    });
+    expect(isAdminAuthorized(weakTokenReq)).toBe(false);
+
+    // Cabecera Host: localhost:3000 falsificable nunca debe dar acceso sin bypass explícito
     delete process.env.ADMIN_ACCESS_TOKEN;
+    (process.env as Record<string, string | undefined>).NODE_ENV = 'development';
+    const spoofedHostReq = new NextRequest('http://localhost:3000/api/admin/health', {
+      headers: { host: 'localhost:3000' },
+    });
+    expect(isAdminAuthorized(spoofedHostReq)).toBe(false);
+
     (process.env as Record<string, string | undefined>).NODE_ENV = 'production';
     const prodLocalReq = new NextRequest('http://localhost:3000/api/admin/health', {
       headers: { host: 'localhost:3000' },

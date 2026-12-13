@@ -10,11 +10,12 @@
  * ==============================================================================
  */
 
-import { MessageSquare, FileText, Cpu, Check } from 'lucide-react';
+import Link from 'next/link';
+import { MessageSquare, FileText, Cpu, Check, ArrowRight } from 'lucide-react';
 
 export default function Services() {
   return (
-    <section id="services" className="py-24 bg-[#0b0d10] relative overflow-hidden">
+    <section id="services" className="py-24 bg-[#0e1218] border-t border-white/10 relative overflow-hidden">
       <div className="max-w-7xl mx-auto px-6 relative z-10">
         {/* Encabezado de la sección */}
         <div className="text-center max-w-3xl mx-auto mb-16 space-y-4">
@@ -61,6 +62,13 @@ export default function Services() {
                 <span>Conexión Real con tu Negocio</span>
               </li>
             </ul>
+            <Link
+              href="/servicios/centralita-whatsapp-ia"
+              className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-emerald-400 hover:text-emerald-300 no-underline"
+            >
+              <span>Ver integraciones, precios y FAQ</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
           </div>
 
           {/* Módulo 2: Gestión de Documentos */}
@@ -88,6 +96,13 @@ export default function Services() {
                 <span>Sincronización con base de datos</span>
               </li>
             </ul>
+            <Link
+              href="/servicios/gestion-inteligente-documentos"
+              className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-emerald-400 hover:text-emerald-300 no-underline"
+            >
+              <span>Ver integraciones, precios y FAQ</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
           </div>
 
           {/* Módulo 3: Integración Total de Sistemas */}
@@ -115,7 +130,41 @@ export default function Services() {
                 <span>Conectividad entre sistemas</span>
               </li>
             </ul>
+            <Link
+              href="/servicios/integracion-total-sistemas"
+              className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-emerald-400 hover:text-emerald-300 no-underline"
+            >
+              <span>Ver integraciones, precios y FAQ</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
           </div>
+        </div>
+
+        {/* Acceso directo al resto de servicios y catálogo completo */}
+        <div className="mb-16 p-6 rounded-2xl bg-[#12161f] border border-white/10 flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="text-center md:text-left space-y-1">
+            <p className="text-base font-bold text-white">
+              También implantamos{' '}
+              <Link href="/servicios/sistemas-reservas-recordatorios" className="text-emerald-400 hover:underline">
+                Sistemas de Reservas y Recordatorios
+              </Link>{' '}
+              y{' '}
+              <Link href="/servicios/webs-ecommerce-campus-lms-ia" className="text-emerald-400 hover:underline">
+                Webs, E-Commerce y Campus LMS con IA
+              </Link>
+              .
+            </p>
+            <p className="text-sm text-gray-300">
+              Consulta todas las integraciones, precios transparentes, permanencia y preguntas frecuentes en detalle.
+            </p>
+          </div>
+          <Link
+            href="/servicios"
+            className="shrink-0 px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-bold text-sm inline-flex items-center gap-2 transition-colors no-underline"
+          >
+            <span>Explorar catálogo completo</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
         </div>
 
         {/* Banner de arquitectura técnica en Negro-Grisáceo */}
@@ -133,27 +182,27 @@ export default function Services() {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-6 pt-4 text-center">
               <div className="p-4 rounded-2xl bg-[#1a1f2c] border border-white/10">
                 <span className="block text-xs uppercase tracking-widest text-emerald-400 font-bold mb-1">
-                  Rendimiento (SI)
+                  Operación
                 </span>
-                <span className="text-3xl font-extrabold text-white">0.7s</span>
+                <span className="text-3xl font-extrabold text-white">24/7</span>
               </div>
               <div className="p-4 rounded-2xl bg-[#1a1f2c] border border-white/10">
                 <span className="block text-xs uppercase tracking-widest text-emerald-400 font-bold mb-1">
-                  Misiones Radar
+                  Menos Ausentismo
                 </span>
-                <span className="text-3xl font-extrabold text-white">+1.2k</span>
+                <span className="text-3xl font-extrabold text-white">-40%</span>
               </div>
               <div className="p-4 rounded-2xl bg-[#1a1f2c] border border-white/10">
                 <span className="block text-xs uppercase tracking-widest text-emerald-400 font-bold mb-1">
-                  Sectores Activos
+                  Servicios Core
                 </span>
                 <span className="text-3xl font-extrabold text-white">5</span>
               </div>
               <div className="p-4 rounded-2xl bg-[#1a1f2c] border border-white/10">
                 <span className="block text-xs uppercase tracking-widest text-emerald-400 font-bold mb-1">
-                  SEO Score
+                  Diagnóstico
                 </span>
-                <span className="text-3xl font-extrabold text-emerald-400">100%</span>
+                <span className="text-3xl font-extrabold text-emerald-400">Gratis</span>
               </div>
             </div>
           </div>

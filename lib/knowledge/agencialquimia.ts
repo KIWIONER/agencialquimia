@@ -12,6 +12,7 @@
 
 import { SessionHistoryItem } from '@/types/appointment';
 import { buildOllamaHeaders } from '@/lib/llm/headers';
+import { evaluatePromptSecurity, verifyKnowledgeOutput } from '@/lib/security/promptGuard';
 import {
   extractSearchTokens,
   KnowledgeChunk,
@@ -161,6 +162,18 @@ export async function answerBusinessQuestionWithMeta(
   options: { includeBookingCta?: boolean } = {}
 ): Promise<KnowledgeAnswerResult> {
   const includeBookingCta = options.includeBookingCta ?? true;
+
+  // Pre-Guard determinista antes de invocar Qdrant o cualquier LLM
+  const guardCheck = evaluatePromptSecurity(question, history);
+  if (!guardCheck.safe) {
+    return {
+      text:
+        guardCheck.safeReply ||
+        'Solo puedo responder dudas sobre los servicios y tarifas oficiales de AgenciAlquimia.',
+      mode: 'fallback',
+    };
+  }
+
   const apiKey = process.env.LLM_API_KEY || '';
   const provider = (process.env.LLM_PROVIDER || 'gemini').toLowerCase();
 
@@ -232,7 +245,11 @@ export async function answerBusinessQuestionWithMeta(
       const data = await res.json();
       const text = data.choices?.[0]?.message?.content?.trim();
       if (text) {
-        return { text, mode: 'llm' };
+        const postCheck = verifyKnowledgeOutput(text);
+        if (postCheck.valid) {
+          return { text, mode: 'llm' };
+        }
+        console.warn('[Post-LLM Verifier Blocked]:', postCheck.reason);
       }
       return resolveOfflineGuardAnswer(question, includeBookingCta);
     }
@@ -265,7 +282,11 @@ export async function answerBusinessQuestionWithMeta(
     const data = await geminiRes.json();
     const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
     if (text) {
-      return { text, mode: 'llm' };
+      const postCheck = verifyKnowledgeOutput(text);
+      if (postCheck.valid) {
+        return { text, mode: 'llm' };
+      }
+      console.warn('[Post-LLM Verifier Blocked]:', postCheck.reason);
     }
     return resolveOfflineGuardAnswer(question, includeBookingCta);
   } catch (error: unknown) {

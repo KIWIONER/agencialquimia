@@ -13,7 +13,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { isAdminAuthorized } from '@/lib/auth/admin';
 import { getMongoDb, isMongoConfigured } from '@/lib/db/mongodb';
 import { getLocalStore } from '@/lib/db/localMemory';
-import { ClientPlan, ClientRecord, ClientStatus, OnboardingStep } from '@/types/admin';
+import { ClientRecord, OnboardingStep } from '@/types/admin';
+import { ClientCreateSchema, ClientPatchSchema } from '@/lib/security/schemas';
 
 function getDefaultOnboardingSteps(): OnboardingStep[] {
   return [
@@ -62,32 +63,20 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  if (!isAdminAuthorized(req)) {
+  if (!isAdminAuthorized(req, ['clients:write'])) {
     return NextResponse.json({ error: 'No autorizado.' }, { status: 401 });
   }
 
   try {
-    const body = (await req.json()) as {
-      lead_id?: string | null;
-      company_name?: string;
-      contact_name?: string;
-      whatsapp?: string;
-      email?: string;
-      sector?: string;
-      plan?: ClientPlan;
-      setup_paid?: number;
-      mrr_amount?: number;
-      billing_day?: number;
-      domain?: string;
-      notes?: string;
-    };
-
-    if (!body.company_name?.trim() || !body.contact_name?.trim()) {
+    const rawBody: unknown = await req.json();
+    const parsed = ClientCreateSchema.safeParse(rawBody);
+    if (!parsed.success) {
       return NextResponse.json(
-        { error: 'Nombre de empresa y contacto son obligatorios.' },
+        { error: 'Datos de cliente inválidos o campos no permitidos.' },
         { status: 400 }
       );
     }
+    const body = parsed.data;
 
     const now = new Date().toISOString();
     const client: ClientRecord = {
@@ -103,6 +92,9 @@ export async function POST(req: NextRequest) {
       mrr_amount: Number(body.mrr_amount ?? 197),
       billing_day: Math.min(28, Math.max(1, Number(body.billing_day ?? 1))),
       domain: body.domain?.trim() || '',
+      github_repo: body.github_repo?.trim() || '',
+      active_services: Array.isArray(body.active_services) ? body.active_services : [],
+      action_lines: Array.isArray(body.action_lines) ? body.action_lines : [],
       status: 'activo',
       onboarding_steps: getDefaultOnboardingSteps(),
       notes: body.notes?.trim() || '',
@@ -125,30 +117,29 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  if (!isAdminAuthorized(req)) {
+  if (!isAdminAuthorized(req, ['clients:write'])) {
     return NextResponse.json({ error: 'No autorizado.' }, { status: 401 });
   }
 
   try {
-    const body = (await req.json()) as {
-      id?: string;
-      status?: ClientStatus;
-      plan?: ClientPlan;
-      mrr_amount?: number;
-      domain?: string;
-      onboarding_steps?: OnboardingStep[];
-      notes?: string;
-    };
-
-    if (!body.id) {
-      return NextResponse.json({ error: 'Se requiere id de cliente.' }, { status: 400 });
+    const rawBody: unknown = await req.json();
+    const parsed = ClientPatchSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: 'Datos de actualización inválidos o campos no permitidos.' },
+        { status: 400 }
+      );
     }
+    const body = parsed.data;
 
     const updates: Partial<ClientRecord> = { updated_at: new Date().toISOString() };
     if (body.status) updates.status = body.status;
     if (body.plan) updates.plan = body.plan;
     if (typeof body.mrr_amount === 'number') updates.mrr_amount = body.mrr_amount;
     if (body.domain !== undefined) updates.domain = body.domain;
+    if (body.github_repo !== undefined) updates.github_repo = body.github_repo;
+    if (Array.isArray(body.active_services)) updates.active_services = body.active_services;
+    if (Array.isArray(body.action_lines)) updates.action_lines = body.action_lines;
     if (Array.isArray(body.onboarding_steps)) updates.onboarding_steps = body.onboarding_steps;
     if (body.notes !== undefined) updates.notes = body.notes;
 

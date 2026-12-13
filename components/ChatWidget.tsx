@@ -19,7 +19,7 @@
  */
 
 import { useState, useEffect, useRef, FormEvent } from 'react';
-import { Bot, X, Send, MessageCircle, AlertTriangle, RefreshCw, Lock, RotateCcw } from 'lucide-react';
+import { Bot, X, Send, MessageCircle, AlertTriangle, RefreshCw, Lock, Minus, CheckCheck } from 'lucide-react';
 import { ChatMessage, ChatResponseData } from '@/types/chat';
 
 function createMsgId(prefix: string): string {
@@ -28,10 +28,6 @@ function createMsgId(prefix: string): string {
 
 function getCurrentTimeLabel(): string {
   return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-}
-
-function createSessionId(): string {
-  return `session_${Date.now()}`;
 }
 
 function createWelcomeMessage(): ChatMessage {
@@ -64,16 +60,7 @@ export default function ChatWidget() {
   const [inputValue, setInputValue] = useState('');
   // Indicador de estado de escritura/procesamiento del bot
   const [isTyping, setIsTyping] = useState(false);
-  // Identificador de sesión único
-  const [sessionId, setSessionId] = useState(createSessionId);
-
-  const handleResetChat = () => {
-    setMessages([createWelcomeMessage()]);
-    setSessionId(createSessionId());
-    setFallbackUrl(null);
-    setInputValue('');
-    inputRef.current?.focus();
-  };
+  // Identificador de sesión gestionado por cookie HttpOnly firmada en servidor
   // URL de fallback enviada por la API en caso de error
   const [fallbackUrl, setFallbackUrl] = useState<string | null>(null);
   // Ajuste dinámico estilo WhatsApp para teclado virtual en móvil (iOS/Android)
@@ -222,8 +209,10 @@ export default function ChatWidget() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           message: trimmed,
-          sessionId,
-          history: [...messages, userMsg],
+          history: [...messages, userMsg].slice(-8).map((m) => ({
+            role: m.sender === 'user' ? 'user' : 'assistant',
+            content: m.text,
+          })),
         }),
       });
 
@@ -282,7 +271,7 @@ export default function ChatWidget() {
           isOpen ? 'hidden sm:flex' : 'flex'
         } ${
           chatEnabled
-            ? 'bg-emerald-950 hover:bg-emerald-900 text-emerald-400 border-emerald-500 hover:scale-105 cursor-pointer'
+            ? 'bg-[#12161f] hover:bg-[#161b26] text-emerald-400 border-emerald-500/40 shadow-emerald-500/15 hover:scale-105 cursor-pointer'
             : 'bg-slate-900/90 text-slate-400 border-slate-700 opacity-75 cursor-not-allowed'
         }`}
         aria-label={
@@ -310,7 +299,7 @@ export default function ChatWidget() {
       {isOpen && (
         <div
           aria-hidden="true"
-          className="sm:hidden fixed inset-0 z-40 bg-emerald-950 touch-none"
+          className="sm:hidden fixed inset-0 z-40 bg-[#0d1117] touch-none"
         />
       )}
 
@@ -318,20 +307,20 @@ export default function ChatWidget() {
       {isOpen && (
         <div
           style={mobileViewportStyle}
-          className="fixed inset-x-0 top-0 h-[100dvh] sm:inset-auto sm:bottom-24 sm:right-6 w-full sm:w-[400px] sm:h-[540px] sm:max-h-[80vh] z-50 bg-emerald-950 sm:border sm:border-emerald-500/30 rounded-none sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-in fade-in sm:zoom-in-95"
+          className="fixed inset-x-0 top-0 h-[100dvh] sm:inset-auto sm:bottom-24 sm:right-6 w-full sm:w-[400px] sm:h-[540px] sm:max-h-[80vh] z-50 bg-[#12161f] sm:border sm:border-emerald-500/30 rounded-none sm:rounded-3xl shadow-2xl shadow-emerald-500/10 flex flex-col overflow-hidden animate-in fade-in sm:zoom-in-95"
           role="dialog"
           aria-label="Ventana de Chat de IA"
         >
           {/* Cabecera de la Ventana del Chat */}
-          <div className="shrink-0 px-4 py-3.5 sm:p-4 bg-emerald-900/80 border-b border-emerald-500/20 flex items-center justify-between text-white pt-[max(0.875rem,env(safe-area-inset-top))]">
+          <div className="shrink-0 px-4 py-3.5 sm:p-4 bg-[#161b26] border-b border-white/10 flex items-center justify-between text-white pt-[max(0.875rem,env(safe-area-inset-top))]">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
-                <Bot className="w-6 h-6" />
+              <div className="w-10 h-10 rounded-full bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-400">
+                <Bot className="w-5 h-5" />
               </div>
               <div>
                 <h4 className="font-bold text-sm text-white">Asistente AgenciAlquimia</h4>
-                <span className="flex items-center gap-1.5 text-[11px] text-emerald-400 font-medium">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+                <span className="flex items-center gap-1.5 text-xs text-emerald-400 font-medium">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                   En línea 24/7
                 </span>
               </div>
@@ -339,18 +328,20 @@ export default function ChatWidget() {
             <div className="flex items-center gap-1">
               <button
                 type="button"
-                onClick={handleResetChat}
-                disabled={isTyping}
-                title="Nueva conversación"
-                className="p-1.5 rounded-lg text-emerald-300 hover:bg-emerald-800/50 transition-colors cursor-pointer disabled:opacity-40"
-                aria-label="Reiniciar conversación"
+                onClick={() => {
+                  setIsOpen(false);
+                  triggerBtnRef.current?.focus();
+                }}
+                title="Minimizar chat"
+                className="p-1.5 rounded-lg text-gray-300 hover:text-emerald-300 hover:bg-white/5 transition-colors cursor-pointer"
+                aria-label="Minimizar chat"
               >
-                <RotateCcw className="w-4 h-4" />
+                <Minus className="w-4 h-4" />
               </button>
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="p-1.5 rounded-lg text-emerald-300 hover:bg-emerald-800/50 transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg text-gray-300 hover:text-emerald-300 hover:bg-white/5 transition-colors cursor-pointer"
                 aria-label="Cerrar ventana de chat"
               >
                 <X className="w-5 h-5" />
@@ -360,7 +351,7 @@ export default function ChatWidget() {
 
           {/* Historial de Mensajes con Región Viva ARIA (aria-live="polite") */}
           <div
-            className="flex-1 p-4 overflow-y-auto overscroll-contain space-y-4 text-sm"
+            className="flex-1 p-4 overflow-y-auto overscroll-contain space-y-3.5 text-sm bg-[#0d1117]"
             aria-live="polite"
             aria-atomic="false"
           >
@@ -372,12 +363,12 @@ export default function ChatWidget() {
                 }`}
               >
                 <div
-                  className={`max-w-[85%] p-3.5 rounded-2xl ${
+                  className={`max-w-[85%] px-4 py-3 rounded-2xl ${
                     msg.sender === 'user'
-                      ? 'bg-emerald-600 text-white rounded-br-none'
+                      ? 'bg-emerald-950/90 border border-emerald-500/30 text-gray-100 rounded-tr-sm'
                       : msg.error
-                      ? 'bg-red-950/80 border border-red-500/30 text-red-200 rounded-bl-none'
-                      : 'bg-emerald-900/60 border border-emerald-500/20 text-emerald-100 rounded-bl-none'
+                      ? 'bg-red-950/80 border border-red-500/30 text-red-200 rounded-tl-sm'
+                      : 'bg-[#1a202c] border border-white/5 text-gray-100 rounded-tl-sm'
                   }`}
                 >
                   <p className="leading-relaxed whitespace-pre-wrap">{msg.text}</p>
@@ -389,15 +380,16 @@ export default function ChatWidget() {
                           type="button"
                           disabled={isTyping}
                           onClick={() => void submitMessage(qr.value)}
-                          className="px-2.5 py-1 rounded-full bg-emerald-950/90 hover:bg-emerald-500 hover:text-emerald-950 text-emerald-200 border border-emerald-500/40 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+                          className="px-2.5 py-1 rounded-full bg-[#12161f] hover:bg-emerald-500 hover:text-emerald-950 text-emerald-300 border border-emerald-500/30 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
                         >
                           {qr.label}
                         </button>
                       ))}
                     </div>
                   )}
-                  <span className="block text-[10px] opacity-60 text-right mt-1 font-mono">
-                    {msg.timestamp}
+                  <span className="flex items-center justify-end gap-1 text-[11px] opacity-70 mt-1.5 font-mono">
+                    <span>{msg.timestamp}</span>
+                    {msg.sender === 'user' && <CheckCheck className="w-3.5 h-3.5 text-emerald-400" />}
                   </span>
                 </div>
               </div>
@@ -405,7 +397,7 @@ export default function ChatWidget() {
 
             {/* Indicador de Escritura del Agente */}
             {isTyping && (
-              <div className="flex items-center gap-2 p-3 bg-emerald-900/40 rounded-2xl text-emerald-300 text-xs w-max border border-emerald-500/20">
+              <div className="flex items-center gap-2 p-3 bg-[#1a202c] rounded-2xl rounded-tl-sm text-emerald-300 text-xs w-max border border-white/10">
                 <RefreshCw className="w-4 h-4 animate-spin text-emerald-400" />
                 <span>El agente está escribiendo su respuesta...</span>
               </div>
@@ -413,7 +405,7 @@ export default function ChatWidget() {
 
             {/* Botón CRO de Fallback a WhatsApp ante Errores */}
             {fallbackUrl && (
-              <div className="p-3 bg-emerald-900/80 border border-emerald-500/40 rounded-xl text-center space-y-2">
+              <div className="p-3 bg-[#161b26] border border-emerald-500/30 rounded-xl text-center space-y-2">
                 <div className="flex items-center justify-center gap-1.5 text-xs text-amber-400 font-semibold">
                   <AlertTriangle className="w-4 h-4" />
                   <span>Respuesta asistida rápida</span>
@@ -436,7 +428,7 @@ export default function ChatWidget() {
           {/* Formulario de Entrada de Texto estilo WhatsApp */}
           <form
             onSubmit={handleSendMessage}
-            className="shrink-0 px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-3 bg-emerald-900/50 border-t border-emerald-500/20 flex items-center gap-2"
+            className="shrink-0 px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-3 bg-[#141821] border-t border-white/10 flex items-center gap-2"
           >
             <input
               ref={inputRef}
@@ -446,7 +438,7 @@ export default function ChatWidget() {
               onFocus={() => setTimeout(scrollToBottom, 180)}
               placeholder="Escribe tu consulta..."
               maxLength={800}
-              className="flex-1 px-4 py-2.5 rounded-full bg-emerald-950 border border-emerald-500/30 text-white placeholder-emerald-400/50 text-base sm:text-sm focus:outline-none focus:border-emerald-400"
+              className="flex-1 px-4 py-2.5 rounded-full bg-[#0d1117] border border-white/10 text-white placeholder-gray-400 text-base sm:text-sm focus:outline-none focus:border-emerald-500/50"
               disabled={isTyping}
             />
             <button

@@ -9,8 +9,16 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { isAdminAuthorized } from '@/lib/auth/admin';
 import { getSystemSettings, saveSystemSettings } from '@/lib/settings/system';
+
+const SystemSettingsUpdateSchema = z
+  .object({
+    chat_enabled: z.boolean().optional(),
+    maintenance_message: z.string().trim().max(500).optional(),
+  })
+  .strict();
 
 export async function GET(req: NextRequest) {
   if (!isAdminAuthorized(req)) {
@@ -31,12 +39,21 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({ error: 'No autorizado.' }, { status: 401 });
   }
 
+  let rawBody: unknown;
   try {
-    const body = (await req.json()) as {
-      chat_enabled?: boolean;
-      maintenance_message?: string;
-    };
+    rawBody = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'JSON malformado.' }, { status: 400 });
+  }
 
+  const parsed = SystemSettingsUpdateSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Configuración inválida.' }, { status: 400 });
+  }
+
+  const body = parsed.data;
+
+  try {
     const settings = await saveSystemSettings({
       ...(typeof body.chat_enabled === 'boolean' ? { chat_enabled: body.chat_enabled } : {}),
       ...(typeof body.maintenance_message === 'string'

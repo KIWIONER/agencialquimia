@@ -18,7 +18,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Bot, Menu, X, Shield } from 'lucide-react';
+import { Bot, Menu, X } from 'lucide-react';
 
 interface NavbarProps {
   /** Función invocada al pulsar el botón "Chat IA" para desplegar el widget */
@@ -58,39 +58,35 @@ export default function Navbar({ onOpenChat }: NavbarProps) {
 
         {/* Enlaces de navegación Desktop en Dark Theme */}
         <div className="hidden md:flex items-center gap-8 text-emerald-100/90 font-medium">
-          <a
-            href="#services"
+          <Link
+            href="/servicios"
             className="hover:text-emerald-400 transition-colors no-underline text-sm"
           >
             Servicios
-          </a>
-          <a
-            href="#showcase"
+          </Link>
+          <Link
+            href="/#showcase"
             className="hover:text-emerald-400 transition-colors no-underline text-sm"
           >
             Demos
-          </a>
-          <a
-            href="#pricing"
+          </Link>
+          <Link
+            href="/#sobre-mi"
+            className="hover:text-emerald-400 transition-colors no-underline text-sm"
+          >
+            Sobre mí
+          </Link>
+          <Link
+            href="/#pricing"
             className="hover:text-emerald-400 transition-colors no-underline text-sm"
           >
             Precios
-          </a>
-          <a
-            href="#contact"
+          </Link>
+          <Link
+            href="/#contact"
             className="hover:text-emerald-400 transition-colors no-underline text-sm"
           >
             Contacto
-          </a>
-
-          {/* Botón de Acceso Directo al Panel Administrativo (/admin) */}
-          <Link
-            href="/admin"
-            className="px-4 py-2 rounded-full bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-500/40 text-emerald-300 hover:text-white font-semibold transition-all duration-200 text-xs flex items-center gap-1.5 no-underline shadow-md"
-            title="Ir al Panel Administrativo"
-          >
-            <Shield className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Panel Admin</span>
           </Link>
 
           {/* Botón CTA para abrir el Chat de IA */}
@@ -124,43 +120,40 @@ export default function Navbar({ onOpenChat }: NavbarProps) {
           id="mobile-nav-menu"
           className="md:hidden mt-4 pt-4 pb-6 px-4 bg-[#041f18] border border-emerald-500/30 rounded-2xl text-white flex flex-col gap-4 shadow-2xl animate-in fade-in slide-in-from-top-4"
         >
-          <a
-            href="#services"
+          <Link
+            href="/servicios"
             onClick={closeMenu}
             className="text-lg py-2 hover:text-emerald-400 border-b border-emerald-900/50 no-underline"
           >
             Servicios
-          </a>
-          <a
-            href="#showcase"
+          </Link>
+          <Link
+            href="/#showcase"
             onClick={closeMenu}
             className="text-lg py-2 hover:text-emerald-400 border-b border-emerald-900/50 no-underline"
           >
             Demos
-          </a>
-          <a
-            href="#pricing"
+          </Link>
+          <Link
+            href="/#sobre-mi"
+            onClick={closeMenu}
+            className="text-lg py-2 hover:text-emerald-400 border-b border-emerald-900/50 no-underline"
+          >
+            Sobre mí
+          </Link>
+          <Link
+            href="/#pricing"
             onClick={closeMenu}
             className="text-lg py-2 hover:text-emerald-400 border-b border-emerald-900/50 no-underline"
           >
             Precios
-          </a>
-          <a
-            href="#contact"
+          </Link>
+          <Link
+            href="/#contact"
             onClick={closeMenu}
             className="text-lg py-2 hover:text-emerald-400 border-b border-emerald-900/50 no-underline"
           >
             Contacto
-          </a>
-
-          {/* Enlace al Panel Admin en Móvil */}
-          <Link
-            href="/admin"
-            onClick={closeMenu}
-            className="py-2.5 px-4 rounded-xl bg-emerald-950 border border-emerald-500/40 text-emerald-300 font-semibold text-center flex items-center justify-center gap-2 no-underline"
-          >
-            <Shield className="w-4 h-4 text-emerald-400" />
-            <span>Panel Administrativo</span>
           </Link>
 
           {/* Botón Chat IA en Móvil */}

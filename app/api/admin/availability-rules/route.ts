@@ -9,9 +9,27 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { isAdminAuthorized } from '@/lib/auth/admin';
 import { getAvailabilitySettings, saveAvailabilitySettings } from '@/lib/calendar/availability';
-import { WeeklyAvailabilityRule } from '@/types/admin';
+
+const WeeklyRuleSchema = z
+  .object({
+    day_of_week: z.number().int().min(0).max(6),
+    start_time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+    end_time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+    slot_duration_minutes: z.number().int().min(10).max(240),
+    is_active: z.boolean(),
+  })
+  .strict();
+
+const AvailabilityRulesSchema = z
+  .object({
+    rules: z.array(WeeklyRuleSchema).max(21),
+    buffer_minutes: z.number().int().min(0).max(120).optional(),
+    max_daily_appointments: z.number().int().min(1).max(100).optional(),
+  })
+  .strict();
 
 export async function GET(req: NextRequest) {
   if (!isAdminAuthorized(req)) {
@@ -32,21 +50,25 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({ error: 'No autorizado.' }, { status: 401 });
   }
 
+  let rawBody: unknown;
   try {
-    const body = (await req.json()) as {
-      rules?: WeeklyAvailabilityRule[];
-      buffer_minutes?: number;
-      max_daily_appointments?: number;
-    };
+    rawBody = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'JSON malformado.' }, { status: 400 });
+  }
 
-    if (!Array.isArray(body.rules)) {
-      return NextResponse.json({ error: 'Se requiere el array de reglas semanales.' }, { status: 400 });
-    }
+  const parsed = AvailabilityRulesSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Reglas de disponibilidad inválidas.' }, { status: 400 });
+  }
 
+  const body = parsed.data;
+
+  try {
     const updated = await saveAvailabilitySettings({
       rules: body.rules,
-      buffer_minutes: Number(body.buffer_minutes ?? 0),
-      max_daily_appointments: Number(body.max_daily_appointments ?? 6),
+      buffer_minutes: body.buffer_minutes ?? 0,
+      max_daily_appointments: body.max_daily_appointments ?? 6,
     });
 
     return NextResponse.json({ settings: updated });
