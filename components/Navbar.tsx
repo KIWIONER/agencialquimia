@@ -18,7 +18,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Bot, Menu, X } from 'lucide-react';
+import { MessageCircle, Menu, X } from 'lucide-react';
 
 interface NavbarProps {
   /** Función invocada al pulsar el botón "Chat IA" para desplegar el widget */
@@ -93,10 +93,11 @@ export default function Navbar({ onOpenChat }: NavbarProps) {
           <button
             type="button"
             onClick={onOpenChat}
-            className="px-5 py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-bold transition-all duration-200 shadow-lg shadow-emerald-500/20 flex items-center gap-2 cursor-pointer text-xs"
+            className="px-4 py-2 rounded-full bg-[#161a22] hover:bg-[#1e2430] text-emerald-300 border border-emerald-500/40 font-semibold transition-all duration-200 flex items-center gap-2 cursor-pointer text-xs"
             aria-label="Abrir chat de IA"
           >
-            <Bot className="w-4 h-4" />
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <MessageCircle className="w-4 h-4 text-emerald-400" />
             <span>Chat IA 24/7</span>
           </button>
         </div>
@@ -165,7 +166,7 @@ export default function Navbar({ onOpenChat }: NavbarProps) {
             }}
             className="mt-2 w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer"
           >
-            <Bot className="w-5 h-5" />
+            <MessageCircle className="w-5 h-5" />
             <span>Abrir Chat IA</span>
           </button>
         </div>

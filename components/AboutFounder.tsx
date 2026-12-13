@@ -10,6 +10,7 @@
  */
 
 import Link from 'next/link';
+import Image from 'next/image';
 import {
   Code2,
   ExternalLink,
@@ -53,6 +54,27 @@ const BUILT_PLATFORMS = [
     detail: 'Sistemas autónomos de citas con recordatorios y catálogo inteligente conectado a WhatsApp.',
     url: 'https://centromelros.agencialquimia.com/',
   },
+];
+
+const PRODUCTION_STACK = [
+  { name: 'Qdrant', icon: '/assets/images/icons/qdrant.svg' },
+  { name: 'LangGraph', icon: '/assets/images/icons/langgraph.svg' },
+  { name: 'Langfuse', icon: '/assets/images/icons/langfuse.svg' },
+  { name: 'Next.js', icon: '/assets/images/icons/nextjs.svg' },
+  { name: 'FastAPI', icon: '/assets/images/icons/fastapi.svg' },
+  { name: 'WhatsApp', icon: '/assets/images/icons/whatsapp.svg' },
+  { name: 'Stripe', icon: '/assets/images/icons/stripe.svg' },
+  { name: 'Supabase', icon: '/assets/images/icons/supabase.svg' },
+  { name: 'PostgreSQL', icon: '/assets/images/icons/postgresql.svg' },
+  { name: 'MongoDB', icon: '/assets/images/icons/mongodb.svg' },
+  { name: 'Redis', icon: '/assets/images/icons/redis.svg' },
+  { name: 'Docker', icon: '/assets/images/icons/docker.svg' },
+  { name: 'Terraform', icon: '/assets/images/icons/terraform.svg' },
+  { name: 'Playwright', icon: '/assets/images/icons/playwright.svg' },
+  { name: 'AWS', icon: '/assets/images/icons/aws.svg' },
+  { name: 'Databricks', icon: '/assets/images/icons/databricks.svg' },
+  { name: 'Google Cloud', icon: '/assets/images/icons/googlecloud.svg' },
+  { name: 'Cloudflare', icon: '/assets/images/icons/cloudflare.svg' },
 ];
 
 export default function AboutFounder() {
@@ -181,6 +203,29 @@ export default function AboutFounder() {
                 </a>
               ))}
             </div>
+          </div>
+        </div>
+
+        {/* Arquitectura e Infraestructura en Producción */}
+        <div className="mt-14 pt-10 border-t border-white/10 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <p className="text-xs font-bold uppercase tracking-widest text-emerald-400">
+              Arquitectura e Infraestructura en Producción
+            </p>
+            <p className="text-xs text-gray-400">
+              Herramientas reales desplegadas en AgenciAlquimia y plataformas en vivo
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {PRODUCTION_STACK.map((tech) => (
+              <div
+                key={tech.name}
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#141821] border border-white/10 text-xs font-semibold text-gray-200"
+              >
+                <Image src={tech.icon} alt={tech.name} width={16} height={16} className="w-4 h-4" />
+                <span>{tech.name}</span>
+              </div>
+            ))}
           </div>
         </div>
       </div>

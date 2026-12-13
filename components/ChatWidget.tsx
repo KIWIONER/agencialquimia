@@ -285,13 +285,19 @@ export default function ChatWidget() {
       >
         {!chatEnabled ? (
           <div className="relative">
-            <Bot className="w-6 h-6 opacity-60" />
+            <MessageCircle className="w-6 h-6 opacity-60" />
             <Lock className="w-3.5 h-3.5 text-amber-400 absolute -bottom-1 -right-1.5 bg-slate-950 rounded-full p-0.5" />
           </div>
         ) : isOpen ? (
           <X className="w-6 h-6" />
         ) : (
-          <Bot className="w-6 h-6 animate-pulse" />
+          <div className="relative flex items-center justify-center">
+            <MessageCircle className="w-6 h-6" />
+            <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400 ring-2 ring-[#12161f]" />
+            </span>
+          </div>
         )}
       </button>
 
