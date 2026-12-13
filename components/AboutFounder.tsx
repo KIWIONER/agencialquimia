@@ -49,10 +49,10 @@ const BUILT_PLATFORMS = [
     url: 'https://kinekids.store/',
   },
   {
-    name: 'Centro Melros & Frutería Nexus',
-    role: 'Agendas & Venta Directa 24/7',
-    detail: 'Sistemas autónomos de citas con recordatorios y catálogo inteligente conectado a WhatsApp.',
-    url: 'https://centromelros.agencialquimia.com/',
+    name: 'Frutería Nexus',
+    role: 'Agente Comercial IA & Venta Directa 24/7',
+    detail: 'LangGraph + FastAPI + Qdrant + Stripe idempotente con OAuth 2.1, verificador de precios post-LLM y catálogo conectado a WhatsApp.',
+    url: 'https://fruterianexus.vercel.app/',
   },
 ];
 
@@ -79,32 +79,47 @@ const PRODUCTION_STACK = [
 
 export default function AboutFounder() {
   return (
-    <section id="sobre-mi" className="py-24 bg-[#0e1218] border-t border-white/10 relative">
+    <section id="sobre-mi" className="pt-14 pb-24 bg-[#0e1218] border-t border-white/10 relative">
       <div className="max-w-7xl mx-auto px-6">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          {/* Columna izquierda: Identidad, perfil y trayectoria */}
-          <div className="lg:col-span-6 space-y-6">
-            <span className="inline-flex items-center gap-2 text-emerald-400 font-bold tracking-widest text-xs uppercase px-3.5 py-1.5 rounded-full bg-[#161a22] border border-emerald-500/30">
-              <Terminal className="w-3.5 h-3.5" />
-              <span>Quién está detrás</span>
-            </span>
+        <div className="mb-6">
+          <span className="inline-flex items-center gap-2 text-emerald-400 font-bold tracking-widest text-xs uppercase px-3.5 py-1.5 rounded-full bg-[#161a22] border border-emerald-500/30">
+            <Terminal className="w-3.5 h-3.5" />
+            <span>Quién está detrás</span>
+          </span>
+        </div>
 
-            <div className="space-y-2">
-              <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-white">
-                Matías <span className="text-emerald-400">Idiart Viera</span>
-              </h2>
-              <p className="text-base sm:text-lg font-semibold text-emerald-300">
-                AI Engineer (LLMs &amp; AI Agents) · Full-Stack Developer
-              </p>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-300">
-                <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="w-4 h-4 text-emerald-400" />
-                  <span>Santiago de Compostela / A Coruña · Remoto España</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Globe2 className="w-4 h-4 text-emerald-400" />
-                  <span>Español · Gallego · Inglés (B2)</span>
-                </span>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 xl:gap-10 items-start">
+          {/* Columna izquierda: Identidad, perfil y trayectoria */}
+          <div className="lg:col-span-7 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-6">
+              <div className="relative w-40 h-40 sm:w-48 sm:h-48 rounded-2xl overflow-hidden border border-emerald-500/30 shadow-lg shadow-emerald-500/10 shrink-0 bg-[#161a22]">
+                <Image
+                  src="/assets/images/matias-idiart.jpg"
+                  alt="Matías Idiart Viera — Fundador de AgenciAlquimia e Ingeniero de IA"
+                  fill
+                  sizes="(max-width: 640px) 160px, 192px"
+                  className="object-cover object-top scale-125 origin-[50%_20%]"
+                  priority={false}
+                />
+              </div>
+
+              <div className="space-y-2.5">
+                <h2 className="text-4xl sm:text-5xl font-bold tracking-tight text-white leading-tight">
+                  Matías <span className="text-emerald-400">Idiart Viera</span>
+                </h2>
+                <p className="text-lg sm:text-xl font-semibold text-emerald-300">
+                  AI Engineer (LLMs &amp; AI Agents) · Full-Stack Developer
+                </p>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm sm:text-base text-gray-300">
+                  <span className="inline-flex items-center gap-1.5">
+                    <MapPin className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span>Santiago de Compostela / A Coruña · Remoto España</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Globe2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span>Español · Gallego · Inglés (B2)</span>
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -170,7 +185,7 @@ export default function AboutFounder() {
           </div>
 
           {/* Columna derecha: Plataformas en producción */}
-          <div className="lg:col-span-6 p-7 sm:p-8 rounded-3xl glass-card-dark space-y-6">
+          <div className="lg:col-span-5 p-7 sm:p-8 rounded-3xl glass-card-dark space-y-6">
             <div className="flex items-center gap-3 border-b border-white/10 pb-4">
               <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
                 <Code2 className="w-5 h-5" />
