@@ -220,7 +220,7 @@ export const SERVICES_CATALOG: ServiceDetail[] = [
       {
         title: 'Venta Directa (Frutería Nexus)',
         description: 'Catálogo inteligente + Agente de ventas 24/7 en WhatsApp.',
-        url: 'https://fruterianexus.agencialquimia.com/',
+        url: 'https://fruterianexus.vercel.app/',
       },
       {
         title: 'Wellness & Salud (Centro Melros)',
@@ -482,7 +482,7 @@ export const SERVICES_CATALOG: ServiceDetail[] = [
       {
         title: 'Venta Directa (Frutería Nexus)',
         description: 'Sincronización de catálogo, pedidos y agente conversacional.',
-        url: 'https://fruterianexus.agencialquimia.com/',
+        url: 'https://fruterianexus.vercel.app/',
       },
     ],
     faqs: [
@@ -737,7 +737,7 @@ export const SERVICES_CATALOG: ServiceDetail[] = [
       {
         title: 'Venta Directa (Frutería Nexus)',
         description: 'Catálogo inteligente y ventas automatizadas.',
-        url: 'https://fruterianexus.agencialquimia.com/',
+        url: 'https://fruterianexus.vercel.app/',
       },
     ],
     faqs: [

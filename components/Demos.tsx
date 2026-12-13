@@ -135,7 +135,7 @@ export default function Demos() {
             title="Venta Directa (Frutería Nexus)"
             description="Catálogo inteligente + Agente de ventas 24/7 en WhatsApp. Convierte cada chat en un pedido pagado."
             image="/assets/images/demos/retail.webp"
-            link="https://fruterianexus.agencialquimia.com/"
+            link="https://fruterianexus.vercel.app/"
           />
           <DemoCard
             sector="GASTRO_OPS"
