@@ -26,7 +26,7 @@ export const VERTICALS_CATALOG: VerticalDetail[] = [
       'Implantación presencial en Santiago de Compostela, A Coruña y toda Galicia, o en remoto para clínicas de toda España. Diagnóstico inicial gratuito (0 €) y planes desde 97 €/mes.',
     seoTitle: 'Automatización WhatsApp Clínicas Santiago y Galicia | AgenciAlquimia',
     seoDescription:
-      'Centralita WhatsApp IA, reserva de citas en Google Calendar y recordatorios automáticos para clínicas dentales, fisioterapia y estética en Santiago de Compostela, Galicia y España.',
+      'Centralita WhatsApp IA, citas en Google Calendar y recordatorios para clínicas dentales, fisio y estética en Santiago, Galicia y España.',
     keywords: [
       'automatización WhatsApp clínicas Santiago',
       'chatbot citas clínicas Galicia',
@@ -159,7 +159,7 @@ export const VERTICALS_CATALOG: VerticalDetail[] = [
       'Implementación presencial en Santiago de Compostela, A Coruña, Vigo y toda Galicia, y en remoto para hostelería de toda España. Sin comisiones por cubierto: tarifa fija desde 97 €/mes.',
     seoTitle: 'Chatbot Reservas Restaurantes Galicia y WhatsApp IA | AgenciAlquimia',
     seoDescription:
-      'Automatiza reservas de mesas, respuestas sobre carta, alérgenos y grupos por WhatsApp para restaurantes y hostelería en Santiago de Compostela, Galicia y España. Sin comisiones por reserva.',
+      'Automatiza reservas de mesas, carta, alérgenos y grupos por WhatsApp para restaurantes en Santiago, Galicia y España. Sin comisiones por reserva.',
     keywords: [
       'chatbot reservas restaurantes Galicia',
       'automatización WhatsApp restaurantes Santiago',
@@ -288,7 +288,7 @@ export const VERTICALS_CATALOG: VerticalDetail[] = [
       'Asesoramiento presencial en Santiago de Compostela y Galicia para comercio de proximidad, y desarrollo remoto para tiendas online de toda España. Planes desde 97 €/mes.',
     seoTitle: 'Automatización WhatsApp Comercios y Tiendas IA Galicia | AgenciAlquimia',
     seoDescription:
-      'Asistente comercial IA por WhatsApp y tienda online para comercios locales y e-commerce en Santiago de Compostela, Galicia y España. Stock en tiempo real y cobro seguro con Stripe.',
+      'Asistente comercial IA por WhatsApp y tienda online para comercios en Santiago, Galicia y España. Stock en tiempo real y cobro seguro con Stripe.',
     keywords: [
       'automatización WhatsApp comercios Galicia',
       'chatbot ventas WhatsApp tienda local Santiago',

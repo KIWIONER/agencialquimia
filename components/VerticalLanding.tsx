@@ -22,6 +22,8 @@ import {
 } from 'lucide-react';
 import type { VerticalDetail } from '@/types/vertical';
 import { getServiceBySlug } from '@/lib/content/servicios';
+import { CASE_STUDIES_CATALOG } from '@/lib/content/casos-exito';
+import { ARTICLES_CATALOG } from '@/lib/content/articulos';
 
 interface VerticalLandingProps {
   vertical: VerticalDetail;
@@ -126,6 +128,13 @@ export default function VerticalLanding({ vertical }: VerticalLandingProps) {
   const relatedServices = vertical.relatedServiceSlugs
     .map((slug) => getServiceBySlug(slug))
     .filter((item): item is NonNullable<typeof item> => Boolean(item));
+
+  const relatedCases = CASE_STUDIES_CATALOG.filter(
+    (item) => item.relatedVerticalSlug === vertical.slug
+  );
+  const relatedArticles = ARTICLES_CATALOG.filter(
+    (article) => article.relatedVerticalSlug === vertical.slug
+  );
 
   return (
     <>
@@ -312,6 +321,55 @@ export default function VerticalLanding({ vertical }: VerticalLandingProps) {
             ))}
           </div>
         </section>
+
+        {/* Topic Cluster: Casos de Éxito y Guías Técnicas Relacionadas */}
+        {(relatedCases.length > 0 || relatedArticles.length > 0) && (
+          <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {relatedCases.length > 0 && (
+              <div className="p-6 rounded-2xl bg-[#12161f] border border-white/10 space-y-4">
+                <h2 className="text-xl font-bold text-white">Casos de éxito relacionados</h2>
+                <div className="space-y-3">
+                  {relatedCases.map((item) => (
+                    <Link
+                      key={item.slug}
+                      href={`/casos-de-exito/${item.slug}`}
+                      className="block p-4 rounded-xl bg-[#161a22] hover:bg-[#1c222e] border border-white/5 hover:border-emerald-500/30 transition-colors no-underline group"
+                    >
+                      <p className="text-sm font-bold text-emerald-400 group-hover:text-emerald-300">
+                        {item.shortTitle}
+                      </p>
+                      <p className="text-xs sm:text-sm text-gray-300 mt-1 line-clamp-2">
+                        {item.summary}
+                      </p>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {relatedArticles.length > 0 && (
+              <div className="p-6 rounded-2xl bg-[#12161f] border border-white/10 space-y-4">
+                <h2 className="text-xl font-bold text-white">Guías técnicas relacionadas</h2>
+                <div className="space-y-3">
+                  {relatedArticles.map((article) => (
+                    <Link
+                      key={article.slug}
+                      href={`/blog/${article.slug}`}
+                      className="block p-4 rounded-xl bg-[#161a22] hover:bg-[#1c222e] border border-white/5 hover:border-emerald-500/30 transition-colors no-underline group"
+                    >
+                      <p className="text-sm font-bold text-emerald-400 group-hover:text-emerald-300">
+                        {article.shortTitle}
+                      </p>
+                      <p className="text-xs sm:text-sm text-gray-300 mt-1 line-clamp-2">
+                        {article.executiveSummary}
+                      </p>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+        )}
 
         {/* FAQs específicas del sector */}
         <section className="space-y-6">

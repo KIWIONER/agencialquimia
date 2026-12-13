@@ -17,6 +17,8 @@ import VerticalLanding from '@/components/VerticalLanding';
 import { constructMetadata } from '@/lib/metadata';
 import { SERVICES_CATALOG, getServiceBySlug } from '@/lib/content/servicios';
 import { VERTICALS_CATALOG, getVerticalBySlug } from '@/lib/content/sectores';
+import { CASE_STUDIES_CATALOG } from '@/lib/content/casos-exito';
+import { ARTICLES_CATALOG } from '@/lib/content/articulos';
 
 export const dynamicParams = false;
 
@@ -371,6 +373,67 @@ export default async function ServicioDetallePage({
             </div>
           </section>
         )}
+
+        {/* Casos de éxito y guías técnicas relacionadas */}
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="p-6 rounded-2xl bg-[#12161f] border border-white/10 space-y-4">
+            <h2 className="text-xl font-bold text-white">Casos de éxito relacionados</h2>
+            <div className="space-y-3">
+              {CASE_STUDIES_CATALOG.filter(
+                (item) => item.relatedServiceSlug === service.slug
+              )
+                .slice(0, 2)
+                .map((item) => (
+                  <Link
+                    key={item.slug}
+                    href={`/casos-de-exito/${item.slug}`}
+                    className="block p-4 rounded-xl bg-[#161a22] hover:bg-[#1c222e] border border-white/5 hover:border-emerald-500/30 transition-colors no-underline group"
+                  >
+                    <p className="text-sm font-bold text-emerald-400 group-hover:text-emerald-300">
+                      {item.shortTitle}
+                    </p>
+                    <p className="text-xs sm:text-sm text-gray-300 mt-1 line-clamp-2">
+                      {item.summary}
+                    </p>
+                  </Link>
+                ))}
+              <Link
+                href="/casos-de-exito"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-400 hover:underline no-underline"
+              >
+                <span>Ver todos los casos de éxito</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </div>
+
+          <div className="p-6 rounded-2xl bg-[#12161f] border border-white/10 space-y-4">
+            <h2 className="text-xl font-bold text-white">Guías técnicas relacionadas</h2>
+            <div className="space-y-3">
+              {ARTICLES_CATALOG.slice(0, 2).map((article) => (
+                <Link
+                  key={article.slug}
+                  href={`/blog/${article.slug}`}
+                  className="block p-4 rounded-xl bg-[#161a22] hover:bg-[#1c222e] border border-white/5 hover:border-emerald-500/30 transition-colors no-underline group"
+                >
+                  <p className="text-sm font-bold text-emerald-400 group-hover:text-emerald-300">
+                    {article.shortTitle}
+                  </p>
+                  <p className="text-xs sm:text-sm text-gray-300 mt-1 line-clamp-2">
+                    {article.executiveSummary}
+                  </p>
+                </Link>
+              ))}
+              <Link
+                href="/blog"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-400 hover:underline no-underline"
+              >
+                <span>Explorar el Blog Técnico</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </div>
+        </section>
 
         {/* Preguntas frecuentes del servicio */}
         <section className="space-y-6">

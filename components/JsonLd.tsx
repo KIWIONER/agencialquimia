@@ -23,6 +23,7 @@ export default function JsonLd() {
         name: 'AgenciAlquimia',
         founder: {
           '@type': 'Person',
+          '@id': `${baseUrl}/#founder`,
           name: 'Matías Idiart Viera',
           jobTitle: 'AI Engineer, LLMs, AI Agents & Full-Stack Developer',
           knowsLanguage: ['es', 'gl', 'en'],
@@ -87,6 +88,16 @@ export default function JsonLd() {
               url: `${baseUrl}/servicios/${service.slug}`,
             },
           })),
+        },
+      },
+      {
+        '@type': 'WebSite',
+        '@id': `${baseUrl}/#website`,
+        url: baseUrl,
+        name: 'AgenciAlquimia',
+        inLanguage: 'es-ES',
+        publisher: {
+          '@id': `${baseUrl}/#organization`,
         },
       },
       {

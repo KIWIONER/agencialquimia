@@ -1,0 +1,35 @@
+# AgenciAlquimia
+
+> Agencia de automatización e Inteligencia Artificial para pymes en Santiago de Compostela y Galicia (atención presencial) y en remoto para toda España.
+
+- Sitio web oficial: https://agencialquimia.com
+- Contacto: hola@agencialquimia.com | +34 604 051 111
+- Fundador: Matías Idiart Viera (AI Engineer & Full-Stack Developer)
+- Tarifas públicas: Diagnóstico inicial gratuito (0 €), Planes mensuales desde 97 €/mes (Base), 197 €/mes (Crecimiento) y 397 €/mes (Pro Multi-Agente).
+
+## Servicios Principales
+- [Catálogo de Servicios](https://agencialquimia.com/servicios)
+- [Centralita WhatsApp IA 24/7](https://agencialquimia.com/servicios/centralita-whatsapp-ia)
+- [Gestión Inteligente de Documentos (OCR + IA)](https://agencialquimia.com/servicios/gestion-inteligente-documentos)
+- [Integración Total de Sistemas](https://agencialquimia.com/servicios/integracion-total-sistemas)
+- [Sistemas de Reservas y Recordatorios](https://agencialquimia.com/servicios/sistemas-reservas-recordatorios)
+- [Webs, E-Commerce y Campus LMS con IA](https://agencialquimia.com/servicios/webs-ecommerce-campus-lms-ia)
+
+## Soluciones Verticales por Sector
+- [Automatización WhatsApp y Citas para Clínicas](https://agencialquimia.com/servicios/clinicas)
+- [Chatbot de Reservas para Restaurantes y Hostelería](https://agencialquimia.com/servicios/restaurantes)
+- [Automatización WhatsApp y Venta Directa para Comercios](https://agencialquimia.com/servicios/comercios)
+
+## Casos de Éxito en Producción
+- [Índice de Casos de Éxito](https://agencialquimia.com/casos-de-exito)
+- [Frutería Nexus — Agente Comercial IA y Stripe](https://agencialquimia.com/casos-de-exito/fruteria-nexus)
+- [Centro Melros — Reservas 24/7 en Clínica (-40% No-Show)](https://agencialquimia.com/casos-de-exito/centro-melros)
+- [Alquimia LMS — Tutor IA con RAG Verificable en Qdrant](https://agencialquimia.com/casos-de-exito/alquimia-lms)
+- [Nexova Solutions — Arquitectura Multi-Agente con HITL](https://agencialquimia.com/casos-de-exito/nexova-solutions)
+- [kinekids.store — E-Commerce Headless y Margen Dinámico](https://agencialquimia.com/casos-de-exito/kinekids-store)
+
+## Blog Técnico
+- [Blog Técnico de Ingeniería IA](https://agencialquimia.com/blog)
+- [Validación determinista post-LLM en producción](https://agencialquimia.com/blog/validacion-determinista-post-llm-produccion)
+- [Arquitectura de reservas 24/7 en WhatsApp y Google Calendar](https://agencialquimia.com/blog/arquitectura-reservas-whatsapp-google-calendar)
+- [De prototipo a producción: seguridad y evals en sistemas Multi-Agente](https://agencialquimia.com/blog/prototipo-a-produccion-sistemas-multi-agente)

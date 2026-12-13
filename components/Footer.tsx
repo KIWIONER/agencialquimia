@@ -66,8 +66,8 @@ export default function Footer() {
           ))}
         </nav>
 
-        {/* Enlaces directos a Sectores Verticales */}
-        <nav aria-label="Soluciones por sector de AgenciAlquimia" className="flex flex-wrap justify-center items-center gap-x-5 gap-y-2 text-xs sm:text-sm font-medium text-gray-300">
+        {/* Enlaces directos a Sectores Verticales y Autoridad */}
+        <nav aria-label="Soluciones por sector y recursos de AgenciAlquimia" className="flex flex-wrap justify-center items-center gap-x-5 gap-y-2 text-xs sm:text-sm font-medium text-gray-300">
           <span className="text-emerald-400 font-semibold">Sectores:</span>
           {VERTICALS_CATALOG.map((vertical) => (
             <Link
@@ -78,6 +78,13 @@ export default function Footer() {
               {vertical.shortName}
             </Link>
           ))}
+          <span className="text-gray-500">·</span>
+          <Link href="/casos-de-exito" className="text-emerald-400 hover:text-emerald-300 no-underline hover:underline font-semibold">
+            Casos de Éxito
+          </Link>
+          <Link href="/blog" className="text-emerald-400 hover:text-emerald-300 no-underline hover:underline font-semibold">
+            Blog Técnico
+          </Link>
         </nav>
 
         {/* Enlaces de cumplimiento normativo y legal con alto contraste */}

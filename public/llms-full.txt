@@ -1,0 +1,38 @@
+# AgenciAlquimia — Especificación Técnica y Comercial (llms-full)
+
+## Identidad y Cobertura Geográfica
+- **Marca:** AgenciAlquimia (`https://agencialquimia.com`)
+- **Fundador:** Matías Idiart Viera (AI Engineer · LLMs & AI Agents · Full-Stack Developer)
+- **Ubicación y cobertura:** Atención presencial en Santiago de Compostela, A Coruña y toda Galicia; implantación en remoto en toda España.
+- **Horario de atención:** Lunes a Jueves 09:30–13:30 y 16:00–19:00; Viernes 09:30–14:00 (CET/CEST).
+- **Contacto directo:** `hola@agencialquimia.com` · `+34 604 051 111`.
+
+## Política Comercial y Tarifas Oficiales
+- **Diagnóstico inicial (0 €):** Sesión de 30 minutos para auditar procesos y viabilidad técnica.
+- **Setup único inicial:** Presupuestado a medida tras el diagnóstico.
+- **Planes mensuales:**
+  - **Pack Base:** 97 €/mes
+  - **Pack Crecimiento:** 197 €/mes
+  - **Pack Pro Multi-Agente:** 397 €/mes
+- **Permanencia:** 3 meses iniciales de consolidación; después mes a mes sin permanencia.
+
+## Arquitectura Técnica y Seguridad en Producción
+- **Frontend & Edge:** Next.js 15 (App Router), React 19, TypeScript estricto, Tailwind CSS v4.
+- **Backend & Colas:** Python (FastAPI), Node.js, Redis, Celery, Webhooks firmados con HMAC (`crypto.timingSafeEqual`).
+- **IA, RAG & Observabilidad:** LangGraph, Qdrant Cloud (búsqueda híbrida), Langfuse Tracing, evaluaciones automatizadas (Context Recall).
+- **Guardrails deterministas:** Pre-Guard contra prompt injection, máquina de estados para reservas (anti double-booking) y Post-Verifier determinista en servidor para precios y horarios.
+- **Integraciones:** WhatsApp Meta Cloud API, Google Calendar, Stripe (webhooks idempotentes), Supabase, PostgreSQL, MongoDB Atlas, AWS (S3, SQS, Lambda).
+
+## Rutas Canónicas Indexables
+- `/` — Landing principal
+- `/servicios` — Catálogo completo de servicios y sectores
+- `/servicios/centralita-whatsapp-ia`
+- `/servicios/gestion-inteligente-documentos`
+- `/servicios/integracion-total-sistemas`
+- `/servicios/sistemas-reservas-recordatorios`
+- `/servicios/webs-ecommerce-campus-lms-ia`
+- `/servicios/clinicas` — Vertical Clínicas y Salud
+- `/servicios/restaurantes` — Vertical Restaurantes y Hostelería
+- `/servicios/comercios` — Vertical Comercios y Tiendas
+- `/casos-de-exito` y `/casos-de-exito/[slug]` (`fruteria-nexus`, `centro-melros`, `alquimia-lms`, `nexova-solutions`, `kinekids-store`)
+- `/blog` y `/blog/[slug]` (`validacion-determinista-post-llm-produccion`, `arquitectura-reservas-whatsapp-google-calendar`, `prototipo-a-produccion-sistemas-multi-agente`)
