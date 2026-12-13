@@ -14,6 +14,7 @@
 import Link from 'next/link';
 import { Linkedin, Mail } from 'lucide-react';
 import { SERVICES_CATALOG } from '@/lib/content/servicios';
+import { VERTICALS_CATALOG } from '@/lib/content/sectores';
 
 export default function Footer() {
   return (
@@ -25,7 +26,7 @@ export default function Footer() {
             Agenci<span className="text-emerald-400">Alquimia</span>
           </h3>
           <p className="text-gray-200 text-sm max-w-lg mx-auto font-medium">
-            Ayudando a negocios locales a competir en las Grandes Ligas con tecnología invisible.
+            Automatización e IA para pymes en Santiago de Compostela y Galicia (presencial) y en remoto para toda España.
           </p>
         </div>
 
@@ -61,6 +62,20 @@ export default function Footer() {
               className="hover:text-emerald-400 transition-colors no-underline hover:underline"
             >
               {service.shortTitle}
+            </Link>
+          ))}
+        </nav>
+
+        {/* Enlaces directos a Sectores Verticales */}
+        <nav aria-label="Soluciones por sector de AgenciAlquimia" className="flex flex-wrap justify-center items-center gap-x-5 gap-y-2 text-xs sm:text-sm font-medium text-gray-300">
+          <span className="text-emerald-400 font-semibold">Sectores:</span>
+          {VERTICALS_CATALOG.map((vertical) => (
+            <Link
+              key={vertical.slug}
+              href={`/servicios/${vertical.slug}`}
+              className="hover:text-emerald-400 transition-colors no-underline hover:underline"
+            >
+              {vertical.shortName}
             </Link>
           ))}
         </nav>

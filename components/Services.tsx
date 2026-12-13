@@ -12,6 +12,7 @@
 
 import Link from 'next/link';
 import { MessageSquare, FileText, Cpu, Check, ArrowRight } from 'lucide-react';
+import { VERTICALS_CATALOG } from '@/lib/content/sectores';
 
 export default function Services() {
   return (
@@ -165,6 +166,52 @@ export default function Services() {
             <span>Explorar catálogo completo</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
+        </div>
+
+        {/* Soluciones Verticales por Sector (Enlazado interno desde Home) */}
+        <div className="mb-14 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-widest text-emerald-400">
+                Soluciones por Sector · Galicia y España
+              </span>
+              <h3 className="text-2xl font-bold text-white mt-1">
+                ¿En qué sector opera tu negocio?
+              </h3>
+            </div>
+            <Link
+              href="/servicios"
+              className="text-sm font-bold text-emerald-400 hover:text-emerald-300 inline-flex items-center gap-1.5 no-underline"
+            >
+              <span>Ver todos los servicios</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {VERTICALS_CATALOG.map((vertical) => (
+              <Link
+                key={vertical.slug}
+                href={`/servicios/${vertical.slug}`}
+                className="p-6 rounded-2xl bg-[#12161f] hover:bg-[#171d29] border border-white/10 hover:border-emerald-500/40 flex flex-col justify-between gap-3 transition-all group no-underline"
+              >
+                <div className="space-y-1.5">
+                  <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+                    {vertical.shortName}
+                  </span>
+                  <p className="text-base font-bold text-white group-hover:text-emerald-300 transition-colors">
+                    {vertical.serviceType}
+                  </p>
+                  <p className="text-xs sm:text-sm text-gray-300 leading-relaxed line-clamp-2">
+                    {vertical.seoDescription}
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-400">
+                  <span>Explorar solución</span>
+                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                </span>
+              </Link>
+            ))}
+          </div>
         </div>
 
         {/* Banner de arquitectura técnica en Negro-Grisáceo */}

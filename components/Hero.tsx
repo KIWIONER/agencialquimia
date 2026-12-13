@@ -113,7 +113,7 @@ export default function Hero() {
                 <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400" />
               </span>
               <span className="text-xs font-bold tracking-widest text-emerald-400 uppercase">
-                Agencia Live 24/7 · Santiago &amp; España
+                Santiago de Compostela y Galicia · Remoto España
               </span>
             </div>
 

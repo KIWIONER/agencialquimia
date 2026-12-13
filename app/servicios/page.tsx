@@ -15,6 +15,7 @@ import { ArrowRight, Check, ShieldCheck, CreditCard, Clock } from 'lucide-react'
 import ClientPageShell from '@/components/ClientPageShell';
 import { constructMetadata } from '@/lib/metadata';
 import { SERVICES_CATALOG, GENERAL_TRANSPARENCY_FAQS } from '@/lib/content/servicios';
+import { VERTICALS_CATALOG } from '@/lib/content/sectores';
 
 export const metadata: Metadata = constructMetadata({
   title: 'Servicios de Automatización e IA para Pymes | AgenciAlquimia',
@@ -96,6 +97,43 @@ export default function ServiciosPage() {
             </article>
           ))}
         </div>
+
+        {/* Soluciones Verticales por Sector */}
+        <section aria-label="Soluciones por Sector" className="space-y-8">
+          <div className="space-y-2">
+            <span className="inline-block text-emerald-400 font-bold tracking-widest text-xs uppercase px-3 py-1 rounded-full bg-[#161a22] border border-emerald-500/30">
+              Soluciones por Sector
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-bold text-white">
+              Automatización adaptada a tu tipo de negocio
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {VERTICALS_CATALOG.map((vertical) => (
+              <Link
+                key={vertical.slug}
+                href={`/servicios/${vertical.slug}`}
+                className="p-6 rounded-2xl bg-[#12161f] hover:bg-[#161c28] border border-white/10 hover:border-emerald-500/40 flex flex-col justify-between gap-4 transition-all group no-underline"
+              >
+                <div className="space-y-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                    {vertical.shortName}
+                  </span>
+                  <h3 className="text-lg font-bold text-white group-hover:text-emerald-300 transition-colors">
+                    {vertical.h1}
+                  </h3>
+                  <p className="text-sm text-gray-300 leading-relaxed line-clamp-3">
+                    {vertical.seoDescription}
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-400">
+                  <span>Ver casos y preguntas frecuentes</span>
+                  <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
 
         {/* Bloque de Transparencia: Permanencia, Pagos y Horario */}
         <section className="grid grid-cols-1 md:grid-cols-3 gap-6">

@@ -40,19 +40,13 @@ export default function JsonLd() {
         priceRange: '€€',
         address: {
           '@type': 'PostalAddress',
-          streetAddress: 'Santiago de Compostela',
           addressLocality: 'Santiago de Compostela',
           addressRegion: 'Galicia',
-          postalCode: '15701',
           addressCountry: 'ES',
-        },
-        geo: {
-          '@type': 'GeoCoordinates',
-          latitude: 42.8782,
-          longitude: -8.5448,
         },
         areaServed: [
           { '@type': 'City', name: 'Santiago de Compostela' },
+          { '@type': 'AdministrativeArea', name: 'A Coruña' },
           { '@type': 'AdministrativeArea', name: 'Galicia' },
           { '@type': 'Country', name: 'España' },
         ],

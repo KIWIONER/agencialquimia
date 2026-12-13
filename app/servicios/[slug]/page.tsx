@@ -13,13 +13,22 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { ArrowLeft, ArrowRight, Check, ExternalLink, Lock, ShieldCheck, CreditCard } from 'lucide-react';
 import ClientPageShell from '@/components/ClientPageShell';
+import VerticalLanding from '@/components/VerticalLanding';
 import { constructMetadata } from '@/lib/metadata';
 import { SERVICES_CATALOG, getServiceBySlug } from '@/lib/content/servicios';
+import { VERTICALS_CATALOG, getVerticalBySlug } from '@/lib/content/sectores';
+
+export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return SERVICES_CATALOG.map((service) => ({
-    slug: service.slug,
-  }));
+  return [
+    ...SERVICES_CATALOG.map((service) => ({
+      slug: service.slug,
+    })),
+    ...VERTICALS_CATALOG.map((vertical) => ({
+      slug: vertical.slug,
+    })),
+  ];
 }
 
 export async function generateMetadata({
@@ -29,16 +38,26 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const service = getServiceBySlug(slug);
-  if (!service) {
-    return constructMetadata({ path: `/servicios/${slug}` });
+  if (service) {
+    return constructMetadata({
+      title: service.seoTitle,
+      description: service.seoDescription,
+      path: `/servicios/${service.slug}`,
+      keywords: service.keywords,
+    });
   }
 
-  return constructMetadata({
-    title: service.seoTitle,
-    description: service.seoDescription,
-    path: `/servicios/${service.slug}`,
-    keywords: service.keywords,
-  });
+  const vertical = getVerticalBySlug(slug);
+  if (vertical) {
+    return constructMetadata({
+      title: vertical.seoTitle,
+      description: vertical.seoDescription,
+      path: `/servicios/${vertical.slug}`,
+      keywords: vertical.keywords,
+    });
+  }
+
+  return constructMetadata({ path: `/servicios/${slug}` });
 }
 
 export default async function ServicioDetallePage({
@@ -50,7 +69,16 @@ export default async function ServicioDetallePage({
   const service = getServiceBySlug(slug);
 
   if (!service) {
-    notFound();
+    const vertical = getVerticalBySlug(slug);
+    if (!vertical) {
+      notFound();
+    }
+
+    return (
+      <ClientPageShell>
+        <VerticalLanding vertical={vertical} />
+      </ClientPageShell>
+    );
   }
 
   const baseUrl = 'https://agencialquimia.com';

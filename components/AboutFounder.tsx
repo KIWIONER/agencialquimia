@@ -113,7 +113,7 @@ export default function AboutFounder() {
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm sm:text-base text-gray-300">
                   <span className="inline-flex items-center gap-1.5">
                     <MapPin className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span>Santiago de Compostela / A Coruña · Remoto España</span>
+                    <span>Santiago de Compostela y Galicia (presencial) · Remoto España</span>
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <Globe2 className="w-4 h-4 text-emerald-400 shrink-0" />

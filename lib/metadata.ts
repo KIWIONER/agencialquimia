@@ -23,16 +23,16 @@ import type { Metadata } from 'next';
  */
 export function constructMetadata({
   title = 'Agencia de Automatización con IA en Santiago de Compostela | AgenciAlquimia',
-  description = 'AgenciAlquimia automatiza la atención al cliente, reservas y gestión de documentos para pymes en Santiago de Compostela y Galicia. Demos funcionales y resultados desde el primer mes.',
+  description = 'AgenciAlquimia automatiza la atención al cliente por WhatsApp, reservas y procesos internos para pymes en Santiago de Compostela, Galicia (presencial) y en remoto para toda España.',
   path = '/',
   image = '/assets/images/og-image.jpg',
   keywords = [
     'Agencia IA Santiago de Compostela',
     'Automatización Pymes Galicia',
+    'Automatización WhatsApp España',
     'Agentes comerciales IA',
-    'Chatbot reservas n8n',
-    'Integración WhatsApp pymes',
-    'Sistemas autónomos Galicia',
+    'Chatbot reservas restaurantes Galicia',
+    'Automatización WhatsApp clínicas Santiago',
   ],
 }: {
   title?: string;

@@ -97,7 +97,7 @@ export default function Contact() {
             Cuéntanos tu caso. <span className="text-emerald-400">Te respondemos hoy.</span>
           </h2>
           <p className="text-gray-300 text-base sm:text-lg max-w-2xl mx-auto">
-            Diagnóstico sin compromiso. Si podemos ayudarte, te lo decimos con un plan concreto. Si no, también.
+            Diagnóstico sin compromiso, presencial en Santiago de Compostela y Galicia o por videollamada en toda España. Si podemos ayudarte, te lo decimos con un plan concreto.
           </p>
         </div>
 
