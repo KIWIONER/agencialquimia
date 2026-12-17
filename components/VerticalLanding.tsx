@@ -29,8 +29,22 @@ interface VerticalLandingProps {
   vertical: VerticalDetail;
 }
 
+/**
+ * Determina de forma segura si una URL apunta a un origen externo comparando
+ * el `origin` parseado (evita falsos positivos por substring matching).
+ */
+function isExternalUrl(url: string, baseOrigin: string): boolean {
+  try {
+    const parsed = new URL(url, baseOrigin);
+    return parsed.origin !== baseOrigin;
+  } catch {
+    return false;
+  }
+}
+
 export default function VerticalLanding({ vertical }: VerticalLandingProps) {
   const baseUrl = 'https://agencialquimia.com';
+  const isDemoExternal = vertical.demo.url ? isExternalUrl(vertical.demo.url, baseUrl) : false;
 
   const verticalJsonLd = {
     '@context': 'https://schema.org',
@@ -182,8 +196,8 @@ export default function VerticalLanding({ vertical }: VerticalLandingProps) {
             {vertical.demo.url && (
               <a
                 href={vertical.demo.url}
-                target={vertical.demo.url.startsWith('http') && !vertical.demo.url.startsWith(baseUrl) ? '_blank' : undefined}
-                rel={vertical.demo.url.startsWith('http') && !vertical.demo.url.startsWith(baseUrl) ? 'noopener noreferrer' : undefined}
+                target={isDemoExternal ? '_blank' : undefined}
+                rel={isDemoExternal ? 'noopener noreferrer' : undefined}
                 className="px-7 py-4 bg-[#161a22] hover:bg-[#1f2430] border border-white/15 text-white font-bold rounded-xl inline-flex items-center justify-center gap-2 transition-colors no-underline"
               >
                 <Sparkles className="w-4 h-4 text-emerald-400" />
