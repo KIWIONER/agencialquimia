@@ -37,9 +37,9 @@ interface DemoCardProps {
 function DemoCard({ sector, title, description, image, link, isLocked }: DemoCardProps) {
   if (isLocked) {
     return (
-      <div className="rounded-2xl bg-[#161a22] border border-emerald-500/30 overflow-hidden flex flex-col shadow-lg">
-        {/* Imagen de vista previa nítida para demos bajo demanda */}
-        <div className="relative aspect-video w-full overflow-hidden bg-[#0b0d10] border-b border-white/10">
+      <div className="flex flex-col space-y-4">
+        {/* Imagen panorámica limpia sin tarjeta envolvente */}
+        <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-[#12161f] border border-white/10">
           <Image
             src={image}
             alt={`Vista previa de ${title}`}
@@ -53,15 +53,13 @@ function DemoCard({ sector, title, description, image, link, isLocked }: DemoCar
           </div>
         </div>
 
-        {/* Contenido informativo de la tarjeta */}
-        <div className="p-6 pt-5 flex-1 flex flex-col justify-between space-y-4">
-          <div>
-            <span className="text-xs font-mono tracking-widest text-emerald-300 uppercase block mb-1.5 font-bold">
-              {sector}
-            </span>
-            <h3 className="text-xl font-bold text-white">{title}</h3>
-            <p className="text-gray-200 text-sm mt-2 leading-relaxed font-normal">{description}</p>
-          </div>
+        {/* Texto libre debajo de la imagen */}
+        <div className="space-y-1.5 px-1">
+          <span className="text-xs font-mono tracking-widest text-emerald-400 uppercase block font-bold">
+            {sector}
+          </span>
+          <h3 className="text-xl font-bold text-white">{title}</h3>
+          <p className="text-gray-300 text-sm leading-relaxed font-normal">{description}</p>
         </div>
       </div>
     );
@@ -72,10 +70,10 @@ function DemoCard({ sector, title, description, image, link, isLocked }: DemoCar
       href={link}
       target="_blank"
       rel="noopener noreferrer"
-      className="rounded-2xl glass-card-dark hover:border-emerald-500/60 hover:-translate-y-1 transition-all duration-300 group overflow-hidden flex flex-col no-underline shadow-lg hover:shadow-emerald-500/10"
+      className="group flex flex-col space-y-4 no-underline"
     >
-      {/* Imagen de vista previa nítida y bien definida con efecto zoom */}
-      <div className="relative aspect-video w-full overflow-hidden bg-[#0b0d10] border-b border-white/10">
+      {/* Imagen panorámica de alta calidad sin tarjeta envolvente */}
+      <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-[#12161f] border border-white/10 group-hover:border-emerald-500/50 transition-colors duration-300">
         <Image
           src={image}
           alt={`Vista previa de la demo ${title}`}
@@ -89,23 +87,20 @@ function DemoCard({ sector, title, description, image, link, isLocked }: DemoCar
         </div>
       </div>
 
-      {/* Contenido comercial y enlace directo */}
-      <div className="p-6 pt-5 flex-1 flex flex-col justify-between space-y-4">
-        <div>
-          <span className="text-xs font-mono tracking-widest text-emerald-300 uppercase block mb-1.5 font-bold">
-            {sector}
-          </span>
-          <h3 className="text-xl font-bold text-white group-hover:text-emerald-400 transition-colors flex items-center justify-between gap-2">
-            <span>{title}</span>
-            <ArrowUpRight className="w-5 h-5 shrink-0 text-emerald-400 opacity-70 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
-          </h3>
-          <p className="text-gray-200 text-sm mt-2 leading-relaxed font-normal">{description}</p>
-        </div>
-
-        <div className="pt-2 border-t border-white/5 flex items-center justify-between text-xs font-semibold text-emerald-300 group-hover:text-emerald-200">
+      {/* Texto libre debajo de la imagen */}
+      <div className="space-y-1.5 px-1">
+        <span className="text-xs font-mono tracking-widest text-emerald-400 uppercase block font-bold">
+          {sector}
+        </span>
+        <h3 className="text-xl font-bold text-white group-hover:text-emerald-400 transition-colors flex items-center justify-between gap-2">
+          <span>{title}</span>
+          <ArrowUpRight className="w-5 h-5 shrink-0 text-emerald-400 opacity-75 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+        </h3>
+        <p className="text-gray-300 text-sm leading-relaxed font-normal">{description}</p>
+        <p className="pt-1 text-xs font-semibold text-emerald-400 group-hover:text-emerald-300 inline-flex items-center gap-1.5">
           <span>Explorar demo en vivo</span>
-          <span className="font-mono text-emerald-400">↗</span>
-        </div>
+          <span className="font-mono">↗</span>
+        </p>
       </div>
     </a>
   );
@@ -128,41 +123,41 @@ export default function Demos() {
           </p>
         </div>
 
-        {/* Grid de 6 soluciones por industria en alto contraste WCAG AA */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {/* Grid de 6 soluciones por industria sin tarjetas envolventes */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">
           <DemoCard
             sector="RETAIL_PROTOCOL"
             title="Venta Directa (Frutería Nexus)"
             description="Catálogo inteligente + Agente de ventas 24/7 en WhatsApp. Convierte cada chat en un pedido pagado."
-            image="/assets/images/demos/retail.webp"
+            image="/assets/images/demos/retail-preview.jpg"
             link="https://fruterianexus.vercel.app/"
           />
           <DemoCard
             sector="GASTRO_OPS"
             title="Hostelería & Restaurantes"
             description="Reservas autónomas y gestión de comandas. Acceso disponible tras la primera llamada de diagnóstico."
-            image="/assets/images/demos/restaurant.webp"
+            image="/assets/images/demos/restaurant-preview.jpg"
             isLocked
           />
           <DemoCard
             sector="HEALTH_CORE"
             title="Wellness & Salud (Centro Melros)"
             description="Agenda de citas inteligente con recordatorios. Reduce el ausentismo un 40% sin mover un dedo."
-            image="/assets/images/demos/wellness.png"
+            image="/assets/images/demos/wellness-preview.jpg"
             link="https://centromelros.agencialquimia.com/"
           />
           <DemoCard
             sector="REAL_ESTATE_INTEL"
             title="Inmobiliaria"
             description="Cualificación de leads en tiempo real. Acceso restringido hasta completar la sesión estratégica."
-            image="/assets/images/demos/realestate.webp"
+            image="/assets/images/demos/realestate-preview.jpg"
             isLocked
           />
           <DemoCard
             sector="ED_TECH_AI"
             title="Formación & Campus (LMS)"
             description="Campus con Tutor IA 24/7. Tus alumnos aprenden más rápido con un cerebro que conoce todo tu curso."
-            image="/assets/images/demos/formacion.png"
+            image="/assets/images/demos/formacion-preview.jpg"
             link="https://lms.agencialquimia.com/"
           />
           <DemoCard
