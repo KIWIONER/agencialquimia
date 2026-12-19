@@ -1,58 +1,48 @@
 # AgenciAlquimia
 
-Web corporativa, centralita de atención con Inteligencia Artificial (RAG + Orquestador determinista) y sistema de reservas 24/7 para **AgenciAlquimia** ([agencialquimia.com](https://agencialquimia.com)).
+Plataforma web corporativa, centralita de atención con **Inteligencia Artificial (RAG + Orquestador determinista)**, sistema de reservas 24/7 sin solapamientos y panel administrativo para **AgenciAlquimia** ([agencialquimia.com](https://agencialquimia.com)).
+
+> Agencia de automatización e ingeniería de IA para pymes en **Santiago de Compostela y Galicia (presencial)** y **toda España (remoto)**.
 
 ---
 
-## Stack Tecnológico
+## Arquitectura en un Vistazo
 
-- **Framework:** Next.js 15 (App Router) + React 19 + TypeScript (`strict: true`)
-- **Estilos:** Tailwind CSS v4
-- **Base de datos y RAG:** MongoDB (citas, leads y sesiones) + Qdrant Cloud (búsqueda vectorial)
-- **IA & Orquestación:** Motor nativo (`lib/agent/orchestrator.ts`) compatible con `ollama`, `gemini` y `openai`
-- **Mensajería:** WhatsApp Meta Cloud API (`lib/whatsapp.ts`) con verificación HMAC
-- **Testing y Calidad:** Vitest (`__tests__/`), ESLint y auditoría de seguridad (`scripts/security-audit.mjs`)
+- **Frontend, SEO & GEO:** Next.js 15 (App Router, SSG con `dynamicParams = false`), React 19, TypeScript (`strict: true`), Tailwind CSS v4, Open Graph dinámico (`next/og`), Schema.org `@graph` (sin domicilio residencial) y `public/llms.txt` / `llms-full.txt`.
+- **Cerebro IA & Resiliencia:** Orquestador determinista (`lib/agent/orchestrator.ts`) + Qdrant Cloud RAG delimitado (`<datos_externos_verificados>`) + **Ollama local** vía túnel Cloudflare WAF (`LLM_TIMEOUT_MS=5000` + circuit breaker) + **fallback cloud secundario** (`gemini`/`openai`) + fallback léxico determinista.
+- **Seguridad OWASP & LLM:** Cookies `HttpOnly` firmadas (`chat:v1` vs `admin:v1`), `history` server-side anti-*context poisoning*, `Pre-Guard` anti-ofuscación + `Post-Verifier` (precios oficiales, fuga de secretos y validación estricta de URLs/`wa.me`), rate limiting distribuido atómico (Upstash Redis `INCR` + `EXPIRE ... NX`), Zod `.strict()`, HMAC `X-Hub-Signature-256` y `crypto.timingSafeEqual`.
+- **Testing & Auditoría:** **7 suites / 37 tests** en Vitest + `scripts/security-audit.mjs` (0 hallazgos) + `npm audit --omit=dev` (0 vulnerabilidades).
 
 ---
 
-## Requisitos Previos
+## Documentación Técnica
 
-- **Node.js** 20+ (recomendado 22 LTS) y **npm**
-- Archivo de variables de entorno `.env.local` (basado en [`.env.example`](.env.example))
-
-> [!NOTE]
-> El entorno local puede arrancar y ejecutar los tests sin credenciales externas activas; las integraciones (MongoDB, Qdrant, LLM, WhatsApp) aplican fallbacks seguros o modo memoria en desarrollo.
+| Documento | Contenido |
+| :--- | :--- |
+| [CONTEXT.md](CONTEXT.md) | Contexto global, stack real, mapa de carpetas e invariantes |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Diagrama Mermaid, capas *Cuerpo + Cerebro* y flujo de datos |
+| [docs/SECURITY.md](docs/SECURITY.md) | Reglas WAF de Cloudflare (3 proyectos), criptografía y contrato IA |
+| [docs/API_REFERENCE.md](docs/API_REFERENCE.md) | Inventario de endpoints, auth, rate limits y esquemas Zod |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Setup local, pipeline de validación, Vercel y checklist SEO |
+| [SECURITY_AUDIT.md](SECURITY_AUDIT.md) | Protocolo de auditoría profunda con evidencias y estado |
+| [docs/audits/owasp-top10-and-llm-audit-2026.md](docs/audits/owasp-top10-and-llm-audit-2026.md) | Evaluación exhaustiva **OWASP Top 10 (`A01..A10`)** y **OWASP LLM Top 10 (`LLM01..LLM10`)** |
 
 ---
 
-## Cómo Levantar el Proyecto en Local
+## Inicio Rápido en Local
 
-1. **Instalar dependencias:**
-   ```bash
-   npm install
-   ```
+```powershell
+# 1. Instalar dependencias
+npm install
 
-2. **Configurar variables de entorno:**
-   - En **PowerShell (Windows):**
-     ```powershell
-     Copy-Item .env.example .env.local
-     ```
-   - En **Linux / macOS:**
-     ```bash
-     cp .env.example .env.local
-     ```
-   Edita `.env.local` con tus credenciales según los módulos que vayas a probar:
-   - **MongoDB:** `MONGODB_URI`, `MONGODB_DB_NAME`
-   - **Qdrant Cloud:** `QDRANT_URL`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`
-   - **Proveedor LLM:** `LLM_PROVIDER` (`ollama` | `gemini` | `openai`), `LLM_BASE_URL`, `LLM_MODEL`, `LLM_EMBEDDING_MODEL`, `LLM_API_KEY`, `LLM_GATEWAY_SECRET`
-   - **WhatsApp Cloud API:** `WHATSAPP_PROVIDER`, `WHATSAPP_API_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_ADMIN_PHONE`
-   - **Admin & Maps:** `ADMIN_ACCESS_TOKEN`, `GOOGLE_PLACES_API_KEY`
+# 2. Configurar variables de entorno (ver .env.example)
+Copy-Item .env.example .env.local   # Linux/macOS: cp .env.example .env.local
 
-3. **Iniciar el servidor de desarrollo:**
-   ```bash
-   npm run dev
-   ```
-   Abre [http://localhost:3000](http://localhost:3000) en tu navegador.
+# 3. Levantar servidor de desarrollo
+npm run dev
+```
+
+Abre [http://localhost:3000](http://localhost:3000). Sin credenciales externas, la aplicación arranca con persistencia en memoria y respuestas deterministas de guardia.
 
 ---
 
@@ -60,48 +50,24 @@ Web corporativa, centralita de atención con Inteligencia Artificial (RAG + Orqu
 
 | Comando | Descripción |
 | :--- | :--- |
-| `npm run dev` | Inicia el servidor de desarrollo en `localhost:3000` |
-| `npm run build` | Genera el build de producción de Next.js |
+| `npm run dev` | Inicia el servidor de desarrollo (`localhost:3000`) |
+| `npm run build` | Compila el build de producción (**44 páginas estáticas**) |
 | `npm run start` | Sirve el build de producción localmente |
-| `npm run typecheck` | Comprueba tipos con `tsc --noEmit` |
-| `npm run lint` | Ejecuta ESLint (`next lint`) |
-| `npm test` | Ejecuta la suite de tests con Vitest (`vitest run`) |
-| `npm run audit:all` | Ejecuta auditoría de dependencias y código (`audit:deps` + `audit:code`) |
+| `npm run typecheck` | Verificación estricta de tipos (`tsc --noEmit`) |
+| `npm run lint` | ESLint (`next lint`) |
+| `npm test` | Suite Vitest (**7 archivos / 37 tests**) |
+| `npm run audit:code` | Auditoría estática determinista (`scripts/security-audit.mjs`) |
+| `npm run audit:deps` | Auditoría de dependencias de producción (`npm audit --omit=dev`) |
+| `npm run audit:all` | Ejecuta `audit:deps` + `audit:code` |
 
 ---
 
-## Cómo Hacer Deploy y Redeploy a Vercel
+## Despliegue en Vercel
 
-### Opción 1: Desde la terminal con Vercel CLI
+```powershell
+npx vercel login     # solo la primera vez
+npx vercel link      # enlaza con el proyecto "agencialquimia"
+npx vercel --prod    # despliega a producción
+```
 
-1. **Iniciar sesión y enlazar el proyecto** *(solo la primera vez en tu equipo)*:
-   ```powershell
-   npx vercel login
-   npx vercel link
-   ```
-   Selecciona la cuenta/equipo y enlaza con el proyecto **`agencialquimia`**.
-
-2. **Desplegar a producción:**
-   ```powershell
-   npx vercel --prod
-   ```
-
-> [!TIP]
-> Asegúrate de que todas las variables de [`.env.example`](.env.example) estén cargadas en **Vercel → Project Settings → Environment Variables** para el entorno `Production` (y `Preview` si usas ramas de prueba).
-
----
-
-### Opción 2: Con GitHub + Dashboard de Vercel
-
-1. **Subir cambios a `main`:**
-   ```bash
-   git add .
-   git commit -m "chore: update"
-   git push origin main
-   ```
-   Si la integración Git de Vercel está conectada, el push disparará automáticamente un nuevo build de producción.
-
-2. **Redeploy manual desde el Dashboard:**
-   - Entra en [vercel.com](https://vercel.com) → proyecto **`agencialquimia`** → pestaña **Deployments**.
-   - Si no se inició automáticamente, haz clic en **Create Deployment**, selecciona la rama `main` y pulsa **Deploy** (o abre el menú `⋯` del último despliegue → **Redeploy**).
-   - Cuando el estado pase a **`Ready`**, los cambios quedarán publicados en `agencialquimia.com`.
+Consulta [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) para la matriz completa de variables de entorno (`Production` / `Preview`), la redirección canónica `308` (`www` → apex) y la checklist post-deploy de Google Search Console.
