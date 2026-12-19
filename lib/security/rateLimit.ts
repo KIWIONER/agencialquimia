@@ -56,3 +56,57 @@ export function checkRateLimit(
   current.count += 1;
   return { allowed: true, remaining: maxRequests - current.count };
 }
+
+/**
+ * Rate limiter distribuido respaldado por Upstash Redis REST con pipeline
+ * atómico único (`INCR` + `EXPIRE key ttl NX`) para evitar claves sin TTL.
+ * Si Upstash no está configurado o falla la red, cae al bucket en memoria.
+ */
+export async function checkDistributedRateLimit(
+  key: string,
+  maxRequests = 20,
+  windowMs = 60_000
+): Promise<{ allowed: boolean; remaining: number; backend: 'upstash' | 'memory' }> {
+  const redisUrl = process.env.UPSTASH_REDIS_REST_URL?.trim().replace(/\/$/, '');
+  const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+
+  if (redisUrl && redisToken) {
+    try {
+      const ttlSeconds = Math.max(1, Math.ceil(windowMs / 1000));
+      const namespacedKey = `rl:${key}`;
+
+      const res = await fetch(`${redisUrl}/pipeline`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${redisToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify([
+          ['INCR', namespacedKey],
+          ['EXPIRE', namespacedKey, ttlSeconds, 'NX'],
+        ]),
+        signal: AbortSignal.timeout(1500),
+      });
+
+      if (res.ok) {
+        const data = (await res.json()) as Array<{ result?: number }>;
+        const count = Number(data?.[0]?.result);
+        if (Number.isFinite(count) && count >= 1) {
+          return {
+            allowed: count <= maxRequests,
+            remaining: Math.max(0, maxRequests - count),
+            backend: 'upstash',
+          };
+        }
+      }
+    } catch (err) {
+      console.warn(
+        '[RateLimit Upstash Fallback]:',
+        err instanceof Error ? err.message : 'Error consultando Redis'
+      );
+    }
+  }
+
+  const fallback = checkRateLimit(key, maxRequests, windowMs);
+  return { ...fallback, backend: 'memory' };
+}

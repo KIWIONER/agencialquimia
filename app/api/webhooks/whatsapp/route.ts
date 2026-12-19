@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
 
   const expectedToken = process.env.WHATSAPP_VERIFY_TOKEN;
 
-  if (mode === 'subscribe' && expectedToken && token === expectedToken) {
+  if (mode === 'subscribe' && expectedToken && safeTimingEqual(token || undefined, expectedToken)) {
     return new NextResponse(challenge || '', { status: 200 });
   }
 
@@ -92,7 +92,12 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const body = JSON.parse(rawBody) as Record<string, unknown>;
+    let body: Record<string, unknown>;
+    try {
+      body = JSON.parse(rawBody) as Record<string, unknown>;
+    } catch {
+      return NextResponse.json({ error: 'JSON inválido.' }, { status: 400 });
+    }
     const incoming = extractIncomingPayload(body);
 
     if (!incoming) {

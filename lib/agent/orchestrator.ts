@@ -53,6 +53,22 @@ export interface OrchestratorReply {
   answerMode?: KnowledgeAnswerMode;
 }
 
+/**
+ * Obtiene el historial real persistido en servidor para una sesión firmada,
+ * evitando confiar en el array `history` enviado por el cliente.
+ */
+export async function getSessionHistory(sessionKey: string): Promise<SessionHistoryItem[]> {
+  if (isMongoConfigured()) {
+    const db = await getMongoDb();
+    const existing = await db
+      .collection<ConversationSession>('conversation_sessions')
+      .findOne({ session_key: sessionKey }, { projection: { _id: 0, history: 1 } });
+    return existing?.history ?? [];
+  }
+
+  return getLocalStore().sessions.get(sessionKey)?.history ?? [];
+}
+
 function isMidFlowQuestion(text: string): boolean {
   const lower = text.toLowerCase();
   return (

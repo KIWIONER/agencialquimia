@@ -23,5 +23,12 @@ export function buildOllamaHeaders(apiKey?: string): Record<string, string> {
     headers['X-Alquimia-Gateway-Key'] = gatewaySecret;
   }
 
+  const cfClientId = process.env.CF_ACCESS_CLIENT_ID?.trim();
+  const cfClientSecret = process.env.CF_ACCESS_CLIENT_SECRET?.trim();
+  if (cfClientId && cfClientSecret) {
+    headers['CF-Access-Client-Id'] = cfClientId;
+    headers['CF-Access-Client-Secret'] = cfClientSecret;
+  }
+
   return headers;
 }
