@@ -1,83 +1,45 @@
 # Auditoría Técnica y de Seguridad: AgenciAlquimia
 
-**Fecha:** 10 de diciembre de 2026  
-**Repositorio:** `c:\Proyectos\agencialquimia`  
-**Stack:** Next.js `15.5.22` (App Router) · React `19.0.0` · TypeScript `5.7.3` · Tailwind CSS `4.0.0`
+**Fecha de actualización:** 19 de diciembre de 2026 *(sustituye la auditoría inicial del 10/12/2026)*  
+**Repositorio:** `c:\Proyectos\agencialquimia` (`main` tras merge `9cf3683`)  
+**Stack:** Next.js `15.5.x` (App Router) · React `19` · TypeScript `5.7.3` (`strict: true`) · Tailwind CSS `4.0.0` · MongoDB Atlas · Qdrant Cloud · Ollama + Fallback Cloud · Vitest (`7 suites / 37 tests`)
 
 ---
 
-## 1. Arquitectura Actual del Proyecto
+## 1. Estado de Hallazgos de la Auditoría Original (10/12/2026 → 19/12/2026)
 
-El proyecto está unificado bajo **Next.js `15.5.22` (App Router)**, **React `19.0.0`**, **TypeScript `5.7.3` (`strict: true`)** y **Tailwind CSS `4.0.0`**:
-
-- **Capa de Presentación (`app/`, `components/`):** Landing comercial en tema oscuro (`#0b0d10`), páginas legales ([`app/aviso-legal/page.tsx`](../app/aviso-legal/page.tsx), [`app/politica-de-privacidad/page.tsx`](../app/politica-de-privacidad/page.tsx)), widget de chat ([`components/ChatWidget.tsx`](../components/ChatWidget.tsx)) y panel administrativo ([`app/admin/page.tsx`](../app/admin/page.tsx) + [`components/admin/CalendarView.tsx`](../components/admin/CalendarView.tsx)).
-- **Capa de Negocio y Agente (`lib/`):**
-  - Orquestador determinista por máquina de estados ([`lib/agent/orchestrator.ts`](../lib/agent/orchestrator.ts)) y base de conocimiento ([`lib/knowledge/agencialquimia.ts`](../lib/knowledge/agencialquimia.ts)).
-  - Motor de disponibilidad en zona horaria `Europe/Madrid` ([`lib/calendar/availability.ts`](../lib/calendar/availability.ts)) y gestor de reservas ([`lib/calendar/bookings.ts`](../lib/calendar/bookings.ts)).
-  - Adaptador WhatsApp para Meta Cloud API y Evolution API ([`lib/whatsapp.ts`](../lib/whatsapp.ts)).
-- **Capa API (`app/api/`):** Endpoints para chat web (`/api/chat`), webhook bidireccional de WhatsApp (`/api/webhooks/whatsapp`), disponibilidad (`/api/availability`) y gestión de citas (`/api/appointments`).
-
----
-
-## 2. Lo que Está Bien
-
-1. **Tipado estricto y cero deuda de migración:** `npx tsc --noEmit` pasa con **0 errores**. Los contratos están centralizados en [`types/chat.ts`](../types/chat.ts) y [`types/appointment.ts`](../types/appointment.ts).
-2. **WPO y SEO técnico bien resueltos:**
-   - Precarga de fuentes con `next/font/google` (`preload: true`, `display: 'swap'`) y `preconnect` en [`app/layout.tsx`](../app/layout.tsx).
-   - Datos estructurados Schema.org `LocalBusiness` en [`components/JsonLd.tsx`](../components/JsonLd.tsx), metadatos centralizados en [`lib/metadata.ts`](../lib/metadata.ts), compresión y `removeConsole` en producción en [`next.config.mjs`](../next.config.mjs), y caché inmutable en [`nginx.conf`](../nginx.conf).
-3. **Accesibilidad WCAG 2.1 AA cuidada:** Alto contraste en textos oscuros, `aria-live="polite"`, cierre con `Escape` y restauración de foco en [`components/ChatWidget.tsx`](../components/ChatWidget.tsx), y tarjetas de demos con vista previa 16:9 en [`components/Demos.tsx`](../components/Demos.tsx).
-4. **Desacoplamiento de n8n encaminado:** La lógica conversacional de reservas ya no depende de flujos externos opacos sino de una máquina de estados determinista en TypeScript.
+| Hallazgo original | Estado actual | Evidencia verificada en código |
+| :--- | :---: | :--- |
+| **`Contact.tsx` simulado con `setTimeout`** | **Resuelto** | `components/Contact.tsx:60` envía `POST /api/leads` real con validación Zod `.strict()` en servidor (`lib/security/schemas.ts`). |
+| **Panel `/admin` con datos mock y pestañas vacías** | **Resuelto** | `app/admin/page.tsx:93-147,378-394`: pestañas `leads`, `trainer` (`<AiTrainerView />`) y `settings` (`<SystemSettingsView />`) conectadas a APIs reales; 0 datos mock en el componente. |
+| **Persistencia solo en memoria** | **Resuelto** | **MongoDB Atlas** (citas, leads, `knowledge_docs`, sesiones y telemetría) + **Qdrant Cloud** (RAG semántico), manteniendo fallback en memoria solo para desarrollo sin credenciales. |
+| **ESLint sin configurar (`npm run lint`)** | **Resuelto** | `eslint.config.mjs` presente; `npm run lint` pasa con **0 errores y 0 advertencias**. |
+| **Edge case en `isBookingIntent` (negaciones)** | **Resuelto** | `lib/agent/orchestrator.ts:154-169` evalúa explícitamente negaciones/dudas (`no quiero`, `todavía no`, `aún no`, `pero no`, `mejor no`, `no estoy seguro`, `solo quiero saber`, `primero dime`, `antes dime`). |
+| **Imágenes pesadas (1.5–3.7 MB) y `robots.txt`/`sitemap.xml` duplicados** | **Resuelto** | No existen `robots.txt` ni `sitemap.xml` estáticos en raíz ni en `public/` (solo `app/robots.ts` y `app/sitemap.ts`). `restaurant.png` (3.7 MB) fue eliminado y sustituido por `restaurant-preview.jpg` (545 KB); `formacion-preview.jpg`, `realestate-preview.jpg`, `retail-preview.jpg` y `wellness-preview.jpg` rondan 502–667 KB. *(Limpieza menor opcional: retirar los antiguos `formacion.png`, `wellness.png`, `realestate.webp` y `retail.webp` si ya no se referencian.)* |
+| **Webhook WhatsApp sin firma HMAC** | **Resuelto** | `app/api/webhooks/whatsapp/route.ts:27,81-99`: `safeTimingEqual` en `GET`, HMAC `X-Hub-Signature-256` en `POST` (*fail-closed* en producción) y `JSON.parse` aislado (`400 Bad Request`). |
+| **Sin Rate Limiting en `/api/chat` ni `/api/availability`** | **Resuelto** | `/api/chat` y `/api/admin/auth` usan `checkDistributedRateLimit` (pipeline REST atómico Upstash `INCR` + `EXPIRE ... NX` con fallback en memoria). `/api/availability:40` aplica `checkRateLimit('availability:<ip>', 60, 60_000)` en memoria *(mejora opcional: migrar también a `checkDistributedRateLimit`)*. |
+| **Fallback permisivo por `Host: localhost` en admin** | **Resuelto** | `lib/auth/admin.ts:34-64`: autenticación *fail-closed* con JWT `HttpOnly` firmado (`agencialquimia:admin:v1`), sin bypass por cabecera `Host`. |
+| **Sin tests automatizados** | **Resuelto** | **7 suites / 37 tests** en Vitest (`__tests__/llm-security-hardening.test.ts`, `seo-architecture.test.ts`, `web-chat-24-7.test.ts`, `orchestrator-and-security.test.ts`, `security-hardening.test.ts`, `security-oauth-guard.test.ts`, `admin-end-to-end.test.ts`). |
 
 ---
 
-## 3. Lo que Está Mal (Deuda Técnica e Inconsistencias)
+## 2. Perímetro LLM, Seguridad y Verificación Vigente
 
-1. **Formulario de contacto simulado (Pérdida silenciosa de leads):**
-   - En [`components/Contact.tsx`](../components/Contact.tsx), `handleSubmit` ejecuta únicamente un `setTimeout(..., 1200)` y muestra confirmación de éxito **sin enviar ni guardar el lead** en ninguna API, base de datos ni WhatsApp.
-2. **Panel `/admin` parcialmente conectado:**
-   - En [`app/admin/page.tsx`](../app/admin/page.tsx), las métricas del Dashboard y la tabla de Prospectos (`leads`) siguen usando datos estáticos de ejemplo (`Carlos Ruiz`, `Lucía Fer`, etc.), y las pestañas `leads`, `trainer` y `settings` no tienen vistas implementadas (muestran la misma vista de Dashboard).
-3. **Estado en memoria no compartido ni persistente:**
-   - Al no haber base de datos conectada todavía, `memoryAppointments` en [`lib/calendar/bookings.ts`](../lib/calendar/bookings.ts) y `memorySessions` en [`lib/agent/orchestrator.ts`](../lib/agent/orchestrator.ts) viven en memoria de proceso: se pierden al reiniciar, no funcionan en entornos serverless multi-instancia y [`lib/calendar/availability.ts`](../lib/calendar/availability.ts) no lee las reservas guardadas en `memoryAppointments` cuando falta base de datos.
-4. **ESLint no configurado (`npm run lint` falla):**
-   - Al ejecutar `npm run lint`, Next.js solicita configuración interactiva y sale con código `1`, por lo que no hay linting automático activo en el proyecto.
-5. **Inconsistencia en el clasificador de intención (Edge Case):**
-   - En [`lib/agent/orchestrator.ts`](../lib/agent/orchestrator.ts), la detección de intención usa expresiones regulares simples (`isBookingIntent`), lo que puede activar la reserva aunque el usuario exprese duda o negación en la misma frase (ej. *"No quiero reservar todavía, solo saber precios"*).
-6. **Imágenes pesadas y archivos SEO duplicados en raíz:**
-   - En `public/assets/images/demos/`, `restaurant.png` (3.7 MB), `realestate.png` (2.9 MB) y `retail.png` (1.5 MB) son muy pesados; además coexisten `robots.txt` y `sitemap.xml` en la raíz junto a [`app/robots.ts`](../app/robots.ts) y [`app/sitemap.ts`](../app/sitemap.ts).
+- **Túnel GPU y WAF Cloudflare:** Túnel `gpu-agencialquimia` con reglas WAF activas en `ia.agencialquimia.com` y `llm.kinekids.store` (y aislamiento por proyecto). Asegúrate de incluir `"/v1/embeddings"` en la allowlist de rutas de la regla WAF para `lib/rag/qdrant.ts:60`.
+- **Doble Defensa IA (`lib/security/promptGuard.ts`):**
+  - `normalizeForSecurityScan` (`NFKC`, *zero-width*, colapso acotado ≥ 3 letras).
+  - `evaluatePromptSecurity` evalúa **todos** los roles sobre `history` server-side (`getSessionHistory()`).
+  - Contexto Qdrant encapsulado con `RAG_CONTEXT_TAG = 'datos_externos_verificados'`.
+  - `verifyKnowledgeOutput` valida fugas de secretos/`RAG_CONTEXT_TAG`, precios oficiales (`97/197/397 €/mes`, `800/1.800/3.500 €` setup) y URLs/Markdown estrictos con `new URL()` (sin `includes()`, `https:`, `wa.me/34604051111` y `searchParams` solo `text` ≤ 200 chars sin controles ni URLs embebidas).
+- **Auditorías automáticas:** `npm run audit:code` (**0 hallazgos**), `npm run audit:deps` (**0 vulnerabilidades**), `npx tsc --noEmit` (**0 errores**), `npm run lint` (**0 errores/warnings**), `npm test` (**37/37**).
 
 ---
 
-## 4. Auditoría de Seguridad
+## 3. Pendientes Menores / Mejoras Opcionales
 
-| Severidad | Hallazgo | Ubicación | Riesgo Real |
-| :---: | :--- | :--- | :--- |
-| **Alta** | **Webhook de WhatsApp sin verificación criptográfica en `POST`** | [`app/api/webhooks/whatsapp/route.ts`](../app/api/webhooks/whatsapp/route.ts) | Cualquier actor externo que conozca la URL puede inyectar payloads falsos simulando mensajes de clientes y disparar envíos de WhatsApp o reservas ficticias. Falta validar `X-Hub-Signature-256` (Meta) o cabecera secreta (Evolution). |
-| **Alta** | **Sin Rate Limiting en `/api/chat` ni `/api/availability`** | [`app/api/chat/route.ts`](../app/api/chat/route.ts) | Un bot puede saturar llamadas al LLM (`LLM_API_KEY`) o crear reservas/sesiones masivas sin límite por IP. |
-| **Media** | **Fallback permisivo en `localhost` para `ADMIN_ACCESS_TOKEN`** | [`lib/auth/admin.ts`](../lib/auth/admin.ts) | Si se despliega detrás de un proxy inverso (ej. Nginx) que reenvía `Host: localhost:...` y no se define `ADMIN_ACCESS_TOKEN`, las rutas `/api/appointments` y `/api/availability` quedarían abiertas. |
-| **Media** | **UI `/admin` accesible sin login previo** | [`app/admin/page.tsx`](../app/admin/page.tsx) | Aunque el calendario pide token al recibir `401`, la página `/admin` y los datos mockeados son públicos en el bundle cliente. |
-| **Baja** | **Sin tests automatizados** | Repositorio completo | No hay suite de tests unitarios ni de integración para validar regresiones en reservas concurrentes o webhooks. |
+1. **Migrar `/api/availability` a `checkDistributedRateLimit`:** actualmente usa `checkRateLimit` en memoria (`app/api/availability/route.ts:40`).
+2. **Limpiar imágenes de demo legacy no referenciadas** (`formacion.png`, `wellness.png`, `realestate.webp`, `retail.webp`) en `public/assets/images/demos/` tras verificar que no se usen en ninguna otra ruta.
+3. **Cerrar alerta histórica GitHub Secret Scanning `#1`** como **Revoked** (la clave histórica `...VoU` ya no existe en Google Cloud Console).
+4. **Confirmar en Vercel (`Production`)** `CHAT_SESSION_SECRET` independiente, `LLM_GATEWAY_SECRET` nuevo, `LLM_FALLBACK_*` y opcionalmente `UPSTASH_REDIS_REST_*`.
 
----
-
-## 5. Nivel de Madurez Actual del Proyecto
-
-El proyecto se encuentra en **~65–70% de madurez hacia producción completa**:
-- **Landing corporativa, SEO, diseño y WPO:** **95%** (lista para producción).
-- **Motor determinista de citas, chat y WhatsApp:** **70%** (lógica implementada y tipada, pero operando en memoria a falta de conectar base de datos real, credenciales WhatsApp y tests).
-- **Panel administrativo (`/admin`) y captación completa:** **45%** (el calendario funciona contra la API, pero el formulario de contacto público es mock y las pestañas de leads/configuración/autenticación no están cerradas).
-
----
-
-## 6. Correcciones y Funciones Priorizadas a Agregar
-
-1. **Prioridad Crítica (Seguridad y Pérdida de Datos):**
-   - Conectar [`components/Contact.tsx`](../components/Contact.tsx) a una API Route real (`POST /api/leads`) que guarde el lead en base de datos y notifique por WhatsApp al equipo.
-   - Validar firma `X-Hub-Signature-256` (o token secreto) en `POST /api/webhooks/whatsapp` y eliminar el bypass por `host` en [`lib/auth/admin.ts`](../lib/auth/admin.ts) en producción (`NODE_ENV === 'production'`).
-   - Añadir *rate limiting* básico en `/api/chat` y `/api/availability`.
-2. **Prioridad Alta (Persistencia NoSQL + Qdrant):**
-   - Reemplazar el almacenamiento temporal y Supabase por **MongoDB** (citas con índice único anti-solapamientos, leads del formulario, bloqueos y sesiones) + **Qdrant** (RAG semántico sobre conocimiento de AgenciAlquimia).
-   - Endurecer el clasificador de intención en [`lib/agent/orchestrator.ts`](../lib/agent/orchestrator.ts) aplicando la regla *Default-Deny* de `code-refinement-suite` (evaluar el mensaje completo ante negaciones o cambios de tema).
-3. **Prioridad Media (Calidad, WPO y Admin):**
-   - Configurar ESLint (`eslint.config.mjs`) para que `npm run lint` pase sin intervención manual y añadir tests con Vitest para reservas concurrentes y webhook.
-   - Comprimir/convertir a `.webp` las imágenes pesadas en `public/assets/images/demos/` (`restaurant.png`, `realestate.png`, `retail.png`) y limpiar los `robots.txt`/`sitemap.xml` estáticos redundantes de la raíz.
-   - Implementar las vistas reales de **Prospectos (Leads)** y **Configuración de horarios** en [`app/admin/page.tsx`](../app/admin/page.tsx).
+> Documentación viva complementaria: [`../README.md`](../README.md), [`../CONTEXT.md`](../CONTEXT.md), [`../SECURITY_AUDIT.md`](../SECURITY_AUDIT.md), [`../docs/SECURITY.md`](../docs/SECURITY.md) y [`../docs/audits/owasp-top10-and-llm-audit-2026.md`](../docs/audits/owasp-top10-and-llm-audit-2026.md).
