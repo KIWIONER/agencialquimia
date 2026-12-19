@@ -16,12 +16,12 @@
 import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { ChatResponseData } from '@/types/chat';
-import { handleIncomingMessage } from '@/lib/agent/orchestrator';
-import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
+import { handleIncomingMessage, getSessionHistory } from '@/lib/agent/orchestrator';
+import { checkDistributedRateLimit, getClientIp } from '@/lib/security/rateLimit';
 import { getSystemSettings } from '@/lib/settings/system';
 import { recordTelemetry } from '@/lib/telemetry/logger';
 import { ChatPayloadSchema } from '@/lib/security/schemas';
-import { evaluatePromptSecurity } from '@/lib/security/promptGuard';
+import { evaluatePromptSecurity, redactPii } from '@/lib/security/promptGuard';
 import {
   getChatSigningSecret,
   signScopedToken,
@@ -40,7 +40,7 @@ const WHATSAPP_FALLBACK_URL =
  */
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
-  const rate = checkRateLimit(`chat:${ip}`, 25, 60_000);
+  const rate = await checkDistributedRateLimit(`chat:${ip}`, 25, 60_000);
   if (!rate.allowed) {
     return NextResponse.json<ChatResponseData>(
       {
@@ -96,7 +96,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { message, history = [] } = parsed.data;
+    const { message } = parsed.data;
     const signingSecret = getChatSigningSecret();
     if (!signingSecret) {
       return NextResponse.json<ChatResponseData>(
@@ -129,14 +129,19 @@ export async function POST(req: NextRequest) {
         })
       : null;
 
+    // Historial siempre desde servidor (ignora req.body.history para impedir context poisoning)
+    const serverHistory = await getSessionHistory(effectiveSessionId);
+
     // Pre-Guard determinista antes de consultar Qdrant o LLM
-    const securityCheck = evaluatePromptSecurity(message, history);
+    const securityCheck = evaluatePromptSecurity(message, serverHistory);
     if (!securityCheck.safe) {
       await recordTelemetry({
         level: 'warn',
         source: 'chat',
         event: 'prompt_security_blocked',
-        message: `Prompt bloqueado (${securityCheck.reason}) en sesión ${effectiveSessionId}`,
+        message: redactPii(
+          `Prompt bloqueado (${securityCheck.reason}) en sesión ${effectiveSessionId}`
+        ),
       });
       const blockedRes = NextResponse.json<ChatResponseData>({
         response:
@@ -185,7 +190,9 @@ export async function POST(req: NextRequest) {
       level: 'error',
       source: 'chat',
       event: 'chat_api_error',
-      message: error instanceof Error ? error.message : 'Error inesperado en /api/chat',
+      message: redactPii(
+        error instanceof Error ? error.message : 'Error inesperado en /api/chat'
+      ),
     });
     return NextResponse.json<ChatResponseData>(
       {

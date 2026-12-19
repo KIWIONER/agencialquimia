@@ -13,6 +13,8 @@ import { z } from 'zod';
 export const ChatPayloadSchema = z
   .object({
     message: z.string().trim().min(1, 'Mensaje vacío.').max(800, 'Máximo 800 caracteres.'),
+    // Aceptados únicamente por retrocompatibilidad con clientes antiguos; el servidor
+    // ignora ambos y usa la cookie HttpOnly firmada + historial persistido en servidor.
     sessionId: z.string().trim().max(128).optional(),
     history: z
       .array(

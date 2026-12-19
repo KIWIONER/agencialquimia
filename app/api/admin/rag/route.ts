@@ -17,6 +17,7 @@ import { getMongoDb, isMongoConfigured } from '@/lib/db/mongodb';
 import { getLocalStore } from '@/lib/db/localMemory';
 import { AGENCIALQUIMIA_CHUNKS } from '@/lib/knowledge/agencialquimia';
 import { isQdrantConfigured, upsertKnowledgeChunks } from '@/lib/rag/qdrant';
+import { evaluatePromptSecurity } from '@/lib/security/promptGuard';
 import { KnowledgeDocRecord } from '@/types/admin';
 import { ConversationSession } from '@/types/appointment';
 
@@ -142,10 +143,19 @@ export async function POST(req: NextRequest) {
     }
 
     const title = body.title?.trim() || '';
-    const content = body.content?.trim() || '';
+    const content = (body.content?.trim() || '').replace(/[\u200B-\u200F\uFEFF]/g, '');
     if (!title || content.length < 10 || content.length > 4000) {
       return NextResponse.json(
         { error: 'Título obligatorio y contenido entre 10 y 4000 caracteres.' },
+        { status: 400 }
+      );
+    }
+
+    // Escaneo anti-inyección indirecta antes de persistir/indexar en Qdrant
+    const docSecurity = evaluatePromptSecurity(`${title}\n${content}`);
+    if (!docSecurity.safe) {
+      return NextResponse.json(
+        { error: 'El documento contiene patrones de instrucción no permitidos para RAG.' },
         { status: 400 }
       );
     }

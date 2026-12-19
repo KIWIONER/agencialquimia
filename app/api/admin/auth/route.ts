@@ -13,7 +13,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { isAdminAuthorized } from '@/lib/auth/admin';
-import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
+import { checkDistributedRateLimit, getClientIp } from '@/lib/security/rateLimit';
 import {
   getAdminSigningSecret,
   safeTimingEqual,
@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
  */
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
-  const rate = checkRateLimit(`admin-login:${ip}`, 8, 60_000);
+  const rate = await checkDistributedRateLimit(`admin-login:${ip}`, 8, 60_000);
   if (!rate.allowed) {
     await recordTelemetry({
       level: 'warn',
