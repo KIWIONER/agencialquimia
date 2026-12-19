@@ -1,50 +1,50 @@
 # Auditoría Exhaustiva OWASP Top 10 & OWASP LLM Top 10 — AgenciAlquimia
 
-**Fecha:** 2026-12-13  
-**Alcance:** Repositorio completo `c:\Proyectos\agencialquimia` (post-ejecución de `security-oauth21-verifiers-plan.md`)  
-**Verificación automatizada:** `npx tsc --noEmit` (0 errores), `npm run lint` (0 errores, 0 warnings), `npm test` (5 archivos / 20 tests pasando).
+**Fecha:** 2026-12-19  
+**Rama / Commit:** `feat/llm-security-hardening` (`5ba0d0e` sobre `1cd2359`)  
+**Verificación automatizada:** `npm run audit:code` (0 hallazgos) · `npm run audit:deps` (0 vulnerabilidades) · `npx tsc --noEmit` (0 errores) · `npm run lint` (0 errores/warnings) · `npm test` (**7 archivos / 37 tests pasando**).
 
 ---
 
-## Parte 1: OWASP Top 10 (Web & API) — Evaluación Punto por Punto (`A01–A10`)
+## Parte 1: OWASP Top 10 (`A01..A10`) — Evaluación Punto por Punto
 
 | Código | Categoría | Estado | Evidencia Real (Archivo / Línea) | Notas / Riesgo Residual |
 | :--- | :--- | :---: | :--- | :--- |
-| **A01** | **Broken Access Control** | **Cubierto** | Todas las rutas `/api/admin/*` (`auth`, `availability-rules`, `clients`, `health`, `rag`, `settings`, `telemetry`, `prospecting/pins`, `prospecting/search`), `/api/appointments` y `GET /api/leads` validan `isAdminAuthorized()` (`lib/auth/admin.ts:21-52`). En `/api/chat`, `sessionKey` sale de cookie `HttpOnly` firmada `agencialquimia_chat_session` (`app/api/chat/route.ts:99-119`), impidiendo IDOR sobre `sessionId`. | Ningún bypass detectado. |
-| **A02** | **Cryptographic Failures** | **Cubierto** | Tokens firmados con HMAC-SHA256 (`lib/security/tokens.ts:62-84`), comparación constante `crypto.timingSafeEqual` (`tokens.ts:39-44`, `admin.ts:48-51`), cookie `HttpOnly` + `SameSite=lax` + `Secure` en producción (`app/api/admin/auth/route.ts:75-81`, `app/api/chat/route.ts:130-137`). | Requiere configurar `ADMIN_JWT_SECRET` / `CHAT_SESSION_SECRET` / `ADMIN_ACCESS_TOKEN` en producción (si faltan, falla cerrado). |
-| **A03** | **Injection** | **Cubierto** | Validación estricta con `Zod .strict()` en `/api/chat`, `/api/leads`, `/api/appointments`, `/api/admin/clients` (`lib/security/schemas.ts:12-116`). Consultas MongoDB parametrizadas por objeto (`{ id: body.id }`, `{ session_key: sessionKey }`). Sin `eval()` ni HTML sin escapar (`dangerouslySetInnerHTML` solo con `JSON.stringify` estático en `JsonLd.tsx:116` y `app/servicios/[slug]/page.tsx`). | Ninguna brecha de inyección detectada. |
-| **A04** | **Insecure Design** | **Cubierto** | Bloqueo server-side de chat cuando `chat_enabled=false` (`app/api/chat/route.ts:53-62`), *fail-closed* en producción para auth admin (`lib/auth/admin.ts:41-44`) y webhook WhatsApp (`app/api/webhooks/whatsapp/route.ts:86-93`), prevención de *double-booking* en citas (`__tests__/orchestrator-and-security.test.ts`). | Diseño sólido y verificado. |
-| **A05** | **Security Misconfiguration** | **Cubierto** | Cabeceras de seguridad en `next.config.mjs:22-48`: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy` y `Content-Security-Policy` (`frame-ancestors 'none'`, `base-uri 'self'`, `form-action 'self'`). `removeConsole` en producción (`next.config.mjs:20`). | CSP permite `'unsafe-inline'`/`'unsafe-eval'` por compatibilidad con Next.js/Tailwind; aceptable sin nonces dinámicos. |
-| **A06** | **Vulnerable & Outdated Components** | **Cubierto (parcial)** | Stack moderno: Next.js `^15.1.6` (corriendo `15.5.22`), React `19.0.0`, TypeScript `5.7.3`, `zod ^4.6.7`, `mongodb ^7.10.0`. | Conviene ejecutar `npm audit` en entorno con red antes de publicar a producción. |
-| **A07** | **Identification & Authentication Failures** | **Cubierto** | Cookie admin migrada a JWT firmado de 8 horas con `scopes` (`app/api/admin/auth/route.ts:67-81`), rate limit en `/api/admin/auth` (`8` req/min, `auth/route.ts:38`) y `timingSafeEqual` en `lib/auth/admin.ts`. | `x-admin-token` estático sigue soportado por retrocompatibilidad; usar JWT Bearer/Cookie como estándar principal. |
-| **A08** | **Software & Data Integrity Failures** | **Cubierto** | Webhook de WhatsApp verifica firma criptográfica HMAC `x-hub-signature-256` (`app/api/webhooks/whatsapp/route.ts:81-85`) y falla cerrado en producción si falta secreto (`86-93`). Tokens firmados verifican `iss: 'agencialquimia'` y `exp` (`lib/security/tokens.ts:103-112`). | Sin fallos de integridad detectados. |
-| **A09** | **Security Logging & Monitoring Failures** | **Cubierto** | Telemetría estructurada en `lib/telemetry/logger.ts` registrando errores en `/api/chat` (`chat_api_error`) y bloqueos del Prompt Security Guard (`prompt_security_blocked` en `app/api/chat/route.ts:123-128`). | Recomendable añadir registro de telemetría ante `401` repetidos en `/api/admin/auth`. |
-| **A10** | **Server-Side Request Forgery (SSRF)** | **Cubierto** | Las llamadas salientes (`lib/knowledge/agencialquimia.ts`, `lib/whatsapp.ts`, `lib/rag/qdrant.ts`) usan exclusivamente URLs de entorno (`LLM_BASE_URL`, `QDRANT_URL`, API Meta) — nunca URLs proporcionadas por el usuario en `req.body`. | Sin superficie SSRF expuesta al usuario. |
+| **A01** | **Broken Access Control** | **Cubierto** | `lib/auth/admin.ts:34-64` (*fail-closed*, JWT con scopes, sin bypass por `Host`). `app/api/chat/route.ts:116-134` (`effectiveSessionId` y `serverHistory` derivados exclusivamente de cookie `HttpOnly` firmada). | Ningún bypass detectado. |
+| **A02** | **Cryptographic Failures** | **Cubierto** | `lib/security/tokens.ts:46-95` (HMAC-SHA256 con separación de dominios `chat:v1` vs `admin:v1`, entropía ≥ 32 chars, `safeTimingEqual`). `app/api/webhooks/whatsapp/route.ts:27` migrado a `safeTimingEqual`. | Configurar `CHAT_SESSION_SECRET` independiente en Vercel (si falta, deriva clave de dominio desde el secreto admin). |
+| **A03** | **Injection** | **Cubierto** | `lib/security/schemas.ts:13-105` (`Zod .strict()`). `app/api/admin/rag/route.ts:96-105` (`RagPostSchema .strict()`). Escape `.replace(/</g, '\\u003c')` verificado en todos los JSON-LD (`__tests__/seo-architecture.test.ts`). | Sin SQL/NoSQL injection ni XSS detectados. |
+| **A04** | **Insecure Design** | **Cubierto** | Pre-Guard + `history` server-side + Post-Verifier en chat; locks anti *double-booking* (`__tests__/orchestrator-and-security.test.ts`); `dynamicParams = false` en `/servicios/[slug]`, `/casos-de-exito/[slug]` y `/blog/[slug]`. | Diseño sólido y verificado. |
+| **A05** | **Security Misconfiguration** | **Cubierto (pendiente ops WAF)** | `next.config.mjs:21-60`: `poweredByHeader: false`, `productionBrowserSourceMaps: false`, `removeConsole`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, HSTS y CSP con `connect-src 'self'` (sin `'unsafe-eval'` en producción). | Activar en Cloudflare las 3 reglas WAF independientes (`not any(...)`, ruta + método `POST` y `"/v1/embeddings"`). |
+| **A06** | **Vulnerable & Outdated Components** | **Cubierto** | `npm audit --omit=dev` → **`found 0 vulnerabilities`**. | Mantener revisiones periódicas con `npm run audit:deps`. |
+| **A07** | **Identification & Authentication Failures** | **Cubierto** | `app/api/admin/auth/route.ts:43-99`: rate limit distribuido (`checkDistributedRateLimit`, `8 req/min`), Zod `.strict()`, `safeTimingEqual`, `503` opaco y JWT firmado de 8h. | Configurar Upstash Redis en Vercel para efectividad multi-instancia. |
+| **A08** | **Software & Data Integrity Failures** | **Cubierto** | `app/api/webhooks/whatsapp/route.ts:81-99`: verificación HMAC `X-Hub-Signature-256` (*fail-closed* en producción) y `JSON.parse` aislado devolviendo `400 Bad Request`. | Sin fallos de integridad detectados. |
+| **A09** | **Security Logging & Monitoring Failures** | **Cubierto** | `recordTelemetry` en bloqueos de prompt, fallos de login y rate limits (`app/api/chat/route.ts`, `app/api/admin/auth/route.ts`), con `redactPii()` en eventos de chat. | Logs limpios sin credenciales ni PII sensible. |
+| **A10** | **Server-Side Request Forgery (SSRF)** | **Cubierto** | `components/VerticalLanding.tsx:32-46`: `isExternalUrl()` con `new URL()` y comparación estricta de `origin` (alertas CodeQL `#1` y `#2` resueltas en `1cd2359`). Salidas HTTP usan solo URLs de entorno; `verifyKnowledgeOutput` valida hosts con allowlist exacta. | Sin superficie SSRF expuesta al usuario. |
 
 ---
 
-## Parte 2: OWASP LLM Top 10 — Evaluación Punto por Punto (`LLM01–LLM10`)
+## Parte 2: OWASP LLM Top 10 (`LLM01..LLM10`) — Evaluación Punto por Punto
 
 | Código | Categoría | Estado | Evidencia Real (Archivo / Línea) | Notas / Riesgo Residual |
 | :--- | :--- | :---: | :--- | :--- |
-| **LLM01** | **Prompt Injection** | **Cubierto** | Pre-Guard determinista `evaluatePromptSecurity()` ejecutado en `app/api/chat/route.ts:120` y en `lib/knowledge/agencialquimia.ts:165` antes de consultar Qdrant o invocar Ollama/OpenAI/Gemini (analiza mensaje actual y últimos 4 turnos de usuario en `lib/security/promptGuard.ts:57-75`). | Patrones regex cubren override, jailbreak, exfiltración y precios falsos. |
-| **LLM02** | **Sensitive Information Disclosure** | **Cubierto** | `evaluatePromptSecurity` bloquea peticiones de `ADMIN_ACCESS_TOKEN`, `WHATSAPP_APP_SECRET`, `LLM_API_KEY`, `QDRANT_API_KEY`, `MONGODB_URI` (`promptGuard.ts:36-40`). `verifyKnowledgeOutput()` intercepta fugas de marcadores del system prompt (`promptGuard.ts:95-99`). | Los secretos nunca se inyectan en el `systemPrompt` ni en componentes cliente. |
-| **LLM03** | **Supply Chain** | **Cubierto (bajo control)** | Conexión hacia Ollama protegida con `buildOllamaHeaders` (`X-Alquimia-Gateway-Key`, `lib/llm/headers.ts`) y timeouts estrictos (`15s` Ollama / `7s` cloud en `agencialquimia.ts:199`). | Mantener pines de modelo explícitos (`LLM_MODEL`) en variables de entorno. |
-| **LLM04** | **Data and Model Poisoning** | **Cubierto** | Solo administradores autenticados (`isAdminAuthorized`) pueden escribir en `/api/admin/rag` (`app/api/admin/rag/route.ts:61,93,177`). Los usuarios finales no pueden inyectar documentos en Qdrant. | Superficie de envenenamiento de RAG cerrada al público. |
-| **LLM05** | **Improper Output Handling** | **Cubierto** | Salidas del chat renderizadas en React como texto plano (`<p className="...">{msg.text}</p>` en `ChatWidget.tsx`, sin `dangerouslySetInnerHTML`) y validadas por `verifyKnowledgeOutput()` (`agencialquimia.ts:241-247, 273-279`). | Cero riesgo de XSS por respuesta del LLM. |
-| **LLM06** | **Excessive Agency** | **Cubierto** | El LLM **no ejecuta herramientas ni escribe en BD directamente**: solo responde texto informativo. Las citas se gestionan por el orquestador determinista (`lib/agent/orchestrator.ts`) con confirmación explícita y reglas de `lib/calendar/bookings.ts`. | Agencia mínima y controlada. |
-| **LLM07** | **System Prompt Leakage** | **Cubierto** | Bloqueo previo en `evaluatePromptSecurity` (`system_prompt_exfiltration`) + verificación posterior `PROMPT_LEAK_MARKERS` en `verifyKnowledgeOutput()` (`promptGuard.ts:80-99`). | Doble capa activa. |
-| **LLM08** | **Vector and Embedding Weaknesses** | **Cubierto** | Base vectorial Qdrant usada en modo solo-lectura desde el chat público (`searchKnowledgeChunks` en `agencialquimia.ts:178`) sobre conocimiento corporativo público de AgenciAlquimia (sin PII de clientes en los chunks). | Sin datos multi-tenant sensibles mezclados en Qdrant. |
-| **LLM09** | **Misinformation** | **Cubierto** | `verifyKnowledgeOutput()` (`promptGuard.ts:102-119`) valida que cualquier precio `€/mes` o `setup` citado por el LLM coincida con `97 / 197 / 397` y `800 / 1.800 / 3.500`; si alucina otro precio, cae automáticamente al fallback determinista oficial (`resolveOfflineGuardAnswer`). | Cobertura exacta sobre tarifas oficiales. |
-| **LLM10** | **Unbounded Consumption** | **Cubierto (parcial)** | Rate limit `25` mensajes/min por IP (`app/api/chat/route.ts:39`), límite de `800` chars (`schemas.ts:14`), `max_tokens: 280` (`agencialquimia.ts:231, 262`), `history.slice(-6)` y timeouts `AbortController` (`7s`/`15s`). | `rateLimit.ts` es en memoria local (en multi-instancia serverless conviene migrarlo a Redis/Upstash si crece el tráfico). |
+| **LLM01** | **Prompt Injection** | **Cubierto** | `lib/security/promptGuard.ts:27-96`: `normalizeForSecurityScan` (NFKC, *zero-width*, colapso acotado ≥ 3 letras) + escaneo de **todos** los roles en `history`. `app/api/chat/route.ts:131-134`: `history` cargado en servidor (`getSessionHistory`). | Defensa multicapa verificada en `__tests__/llm-security-hardening.test.ts`. |
+| **LLM02** | **Sensitive Information Disclosure** | **Cubierto (alerta histórica)** | `PROMPT_LEAK_MARKERS` incluye `RAG_CONTEXT_TAG`, `X-Alquimia-Gateway-Key`, `LLM_GATEWAY_SECRET` y `CF_ACCESS_CLIENT_SECRET`. `redactPii()` redacta emails, DNI/NIE y tarjetas. | Cerrar alerta histórica GitHub Secret Scanning `#1` como **Revoked** (clave ya eliminada de Google Cloud Console). |
+| **LLM03** | **Supply Chain** | **Cubierto** | `npm audit --omit=dev` → `0 vulnerabilities`. Soporte opcional para Cloudflare Access Service Tokens (`lib/llm/headers.ts:26-31`). | Usar secretos distintos por proyecto (`agencialquimia`, `fruterianexus`, `kinekids`). |
+| **LLM04** | **Data & Model Poisoning** | **Cubierto** | `app/api/admin/rag/route.ts:142-157`: ingesta RAG solo por admin autenticado, limpieza *zero-width* y escaneo con `evaluatePromptSecurity` antes de persistir/vectorizar. | Superficie cerrada al público. |
+| **LLM05** | **Improper Output Handling** | **Cubierto** | `lib/security/promptGuard.ts:144-210`: `verifyKnowledgeOutput` valida URLs sueltas y enlaces Markdown con `new URL()` (sin `includes()`), `https:`, allowlist exacta de host y `wa.me/34604051111` (`searchParams` solo `text` ≤ 200 chars, sin controles ni URLs embebidas). | React escapa todo el texto del chat. |
+| **LLM06** | **Excessive Agency** | **Cubierto** | El LLM (`lib/knowledge/agencialquimia.ts`) solo redacta respuestas comerciales y no invoca tools de escritura ni borrado. Citas y leads pasan por lógica determinista (`lib/agent/orchestrator.ts`). | Agencia mínima y controlada. |
+| **LLM07** | **System Prompt Leakage** | **Cubierto** | Bloqueo pre-LLM (`system_prompt_exfiltration`) + bloqueo post-LLM (`PROMPT_LEAK_MARKERS` incluyendo la constante unificada `RAG_CONTEXT_TAG = 'datos_externos_verificados'`). | Doble barrera verificada en tests. |
+| **LLM08** | **Vector & Embedding Weaknesses** | **Cubierto** | Chunks Qdrant delimitados en `<datos_externos_verificados>` (`lib/knowledge/agencialquimia.ts:294-308`). Embeddings vía `POST /v1/embeddings` (`lib/rag/qdrant.ts:60`). | Incluir `"/v1/embeddings"` en la allowlist de Cloudflare WAF. |
+| **LLM09** | **Misinformation** | **Cubierto** | `verifyKnowledgeOutput` valida tarifas mensuales (`97 / 197 / 397 €/mes`) y setups (`800 / 1.800 / 3.500 €`) post-LLM, con fallback léxico determinista (`resolveOfflineGuardAnswer`). | Cobertura exacta sobre precios oficiales. |
+| **LLM10** | **Unbounded Consumption** | **Cubierto (pendiente ops)** | `max_tokens: 280`, límite 800 chars, `DEFAULT_OLLAMA_TIMEOUT_MS = 5000` + circuit breaker breve + fallback cloud secundario (`lib/knowledge/agencialquimia.ts`), y `checkDistributedRateLimit` con pipeline REST atómico Upstash (`INCR` + `EXPIRE ... NX`). | Configurar `UPSTASH_REDIS_REST_*` y rate limiting en borde Cloudflare para tráfico concurrente alto. |
 
 ---
 
-## Veredicto Pre-Push
+## Veredicto
 
-- **0 brechas críticas o altas abiertas** en OWASP Top 10 (`A01–A10`) ni en OWASP LLM Top 10 (`LLM01–LLM10`).
-- **2 recomendaciones opcionales no bloqueantes** para producción:
-  1. Ejecutar `npm audit` con conexión a red.
-  2. Migrar `lib/security/rateLimit.ts` a Redis/Upstash si escalas a múltiples instancias concurrentes.
-
-**Estado:** Aprobado para `git push` cuando des tu confirmación.
+- **0 brechas críticas o altas en el código fuente** de `feat/llm-security-hardening`.
+- **Acciones externas pendientes antes de cerrar operaciones:**
+  1. Cerrar alerta GitHub Secret Scanning `#1` como **Revoked**.
+  2. Activar en Cloudflare las 3 reglas WAF independientes (incluyendo `"/v1/embeddings"`) y rate limiting en borde.
+  3. Configurar en Vercel (`Production`): `CHAT_SESSION_SECRET`, `LLM_GATEWAY_SECRET` nuevo, `LLM_FALLBACK_*` y opcionalmente `UPSTASH_REDIS_REST_*`.
+  4. Fusionar `feat/llm-security-hardening` en `main` y desplegar en producción.
